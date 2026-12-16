@@ -72,7 +72,7 @@ DOC_PATHS: list[str] = [
 def fetch_text(url: str) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": "rag-patterns-from-scratch/0.1"})
     with urllib.request.urlopen(req, timeout=30) as resp:
-        return resp.read().decode("utf-8")
+        return str(resp.read().decode("utf-8")) if resp.read().decode("utf-8") else ""
 
 
 def get_head_sha() -> str:
@@ -149,6 +149,7 @@ def main() -> None:
         "commit_sha": sha,
         "fetched_at_utc": datetime.now(UTC).isoformat(),
         "total_documents": len(manifest_docs),
+        # pyrefly: ignore[bad-argument-type]
         "total_words": sum(int(d["words"]) for d in manifest_docs),
         "documents": manifest_docs,
     }
