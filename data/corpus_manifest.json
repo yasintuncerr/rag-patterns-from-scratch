@@ -1,0 +1,354 @@
+{
+  "source_repo": "https://github.com/fastapi/fastapi",
+  "license": "MIT",
+  "commit_sha": "fa942656050bc6f5db4b0191f8edb54cabc8a7af",
+  "fetched_at_utc": "2026-12-16T06:51:42.171488+00:00",
+  "total_documents": 43,
+  "total_words": 50930,
+  "documents": [
+    {
+      "doc_id": "tutorial__first-steps",
+      "title": "First Steps",
+      "source_path": "docs/en/docs/tutorial/first-steps.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/first-steps.md",
+      "chars": 12931,
+      "words": 1664
+    },
+    {
+      "doc_id": "tutorial__path-params",
+      "title": "Path Parameters",
+      "source_path": "docs/en/docs/tutorial/path-params.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/path-params.md",
+      "chars": 7834,
+      "words": 1117
+    },
+    {
+      "doc_id": "tutorial__query-params",
+      "title": "Query Parameters",
+      "source_path": "docs/en/docs/tutorial/query-params.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/query-params.md",
+      "chars": 4332,
+      "words": 657
+    },
+    {
+      "doc_id": "tutorial__body",
+      "title": "Request Body",
+      "source_path": "docs/en/docs/tutorial/body.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/body.md",
+      "chars": 5994,
+      "words": 942
+    },
+    {
+      "doc_id": "tutorial__query-params-str-validations",
+      "title": "Query Parameters and String Validations",
+      "source_path": "docs/en/docs/tutorial/query-params-str-validations.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/query-params-str-validations.md",
+      "chars": 14556,
+      "words": 2256
+    },
+    {
+      "doc_id": "tutorial__path-params-numeric-validations",
+      "title": "Path Parameters and Numeric Validations",
+      "source_path": "docs/en/docs/tutorial/path-params-numeric-validations.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/path-params-numeric-validations.md",
+      "chars": 5063,
+      "words": 817
+    },
+    {
+      "doc_id": "tutorial__body-multiple-params",
+      "title": "Body - Multiple Parameters",
+      "source_path": "docs/en/docs/tutorial/body-multiple-params.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/body-multiple-params.md",
+      "chars": 4335,
+      "words": 689
+    },
+    {
+      "doc_id": "tutorial__body-fields",
+      "title": "Body - Fields",
+      "source_path": "docs/en/docs/tutorial/body-fields.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/body-fields.md",
+      "chars": 2165,
+      "words": 326
+    },
+    {
+      "doc_id": "tutorial__body-nested-models",
+      "title": "Body - Nested Models",
+      "source_path": "docs/en/docs/tutorial/body-nested-models.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/body-nested-models.md",
+      "chars": 5696,
+      "words": 901
+    },
+    {
+      "doc_id": "tutorial__cookie-params",
+      "title": "Cookie Parameters",
+      "source_path": "docs/en/docs/tutorial/cookie-params.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/cookie-params.md",
+      "chars": 1374,
+      "words": 218
+    },
+    {
+      "doc_id": "tutorial__header-params",
+      "title": "Header Parameters",
+      "source_path": "docs/en/docs/tutorial/header-params.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/header-params.md",
+      "chars": 2622,
+      "words": 401
+    },
+    {
+      "doc_id": "tutorial__response-model",
+      "title": "Response Model - Return Type",
+      "source_path": "docs/en/docs/tutorial/response-model.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/response-model.md",
+      "chars": 13925,
+      "words": 2228
+    },
+    {
+      "doc_id": "tutorial__response-status-code",
+      "title": "Response Status Code",
+      "source_path": "docs/en/docs/tutorial/response-status-code.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/response-status-code.md",
+      "chars": 3641,
+      "words": 564
+    },
+    {
+      "doc_id": "tutorial__request-forms",
+      "title": "Form Data",
+      "source_path": "docs/en/docs/tutorial/request-forms.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/request-forms.md",
+      "chars": 3217,
+      "words": 476
+    },
+    {
+      "doc_id": "tutorial__request-files",
+      "title": "Request Files",
+      "source_path": "docs/en/docs/tutorial/request-files.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/request-files.md",
+      "chars": 6265,
+      "words": 916
+    },
+    {
+      "doc_id": "tutorial__handling-errors",
+      "title": "Handling Errors",
+      "source_path": "docs/en/docs/tutorial/handling-errors.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/handling-errors.md",
+      "chars": 8109,
+      "words": 1225
+    },
+    {
+      "doc_id": "tutorial__middleware",
+      "title": "Middleware",
+      "source_path": "docs/en/docs/tutorial/middleware.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/middleware.md",
+      "chars": 3649,
+      "words": 518
+    },
+    {
+      "doc_id": "tutorial__cors",
+      "title": "CORS (Cross-Origin Resource Sharing)",
+      "source_path": "docs/en/docs/tutorial/cors.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/cors.md",
+      "chars": 5133,
+      "words": 700
+    },
+    {
+      "doc_id": "tutorial__sql-databases",
+      "title": "SQL (Relational) Databases",
+      "source_path": "docs/en/docs/tutorial/sql-databases.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/sql-databases.md",
+      "chars": 13319,
+      "words": 2120
+    },
+    {
+      "doc_id": "tutorial__bigger-applications",
+      "title": "Bigger Applications - Multiple Files",
+      "source_path": "docs/en/docs/tutorial/bigger-applications.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/bigger-applications.md",
+      "chars": 17990,
+      "words": 2685
+    },
+    {
+      "doc_id": "tutorial__background-tasks",
+      "title": "Background Tasks",
+      "source_path": "docs/en/docs/tutorial/background-tasks.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/background-tasks.md",
+      "chars": 4323,
+      "words": 666
+    },
+    {
+      "doc_id": "tutorial__testing",
+      "title": "Testing",
+      "source_path": "docs/en/docs/tutorial/testing.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/testing.md",
+      "chars": 4998,
+      "words": 746
+    },
+    {
+      "doc_id": "tutorial__dependencies__index",
+      "title": "Dependencies",
+      "source_path": "docs/en/docs/tutorial/dependencies/index.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/dependencies/index.md",
+      "chars": 9083,
+      "words": 1343
+    },
+    {
+      "doc_id": "tutorial__dependencies__classes-as-dependencies",
+      "title": "Classes as Dependencies",
+      "source_path": "docs/en/docs/tutorial/dependencies/classes-as-dependencies.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/dependencies/classes-as-dependencies.md",
+      "chars": 6166,
+      "words": 909
+    },
+    {
+      "doc_id": "tutorial__dependencies__sub-dependencies",
+      "title": "Sub-dependencies",
+      "source_path": "docs/en/docs/tutorial/dependencies/sub-dependencies.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/dependencies/sub-dependencies.md",
+      "chars": 3420,
+      "words": 499
+    },
+    {
+      "doc_id": "tutorial__dependencies__dependencies-in-path-operation-decorators",
+      "title": "Dependencies in path operation decorators",
+      "source_path": "docs/en/docs/tutorial/dependencies/dependencies-in-path-operation-decorators.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/dependencies/dependencies-in-path-operation-decorators.md",
+      "chars": 2655,
+      "words": 385
+    },
+    {
+      "doc_id": "tutorial__dependencies__global-dependencies",
+      "title": "Global Dependencies",
+      "source_path": "docs/en/docs/tutorial/dependencies/global-dependencies.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/dependencies/global-dependencies.md",
+      "chars": 920,
+      "words": 125
+    },
+    {
+      "doc_id": "tutorial__dependencies__dependencies-with-yield",
+      "title": "Dependencies with yield",
+      "source_path": "docs/en/docs/tutorial/dependencies/dependencies-with-yield.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/dependencies/dependencies-with-yield.md",
+      "chars": 12876,
+      "words": 1867
+    },
+    {
+      "doc_id": "tutorial__security__first-steps",
+      "title": "Security - First Steps",
+      "source_path": "docs/en/docs/tutorial/security/first-steps.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/security/first-steps.md",
+      "chars": 7962,
+      "words": 1282
+    },
+    {
+      "doc_id": "tutorial__security__get-current-user",
+      "title": "Get Current User",
+      "source_path": "docs/en/docs/tutorial/security/get-current-user.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/security/get-current-user.md",
+      "chars": 3540,
+      "words": 591
+    },
+    {
+      "doc_id": "tutorial__security__simple-oauth2",
+      "title": "Simple OAuth2 with Password and Bearer",
+      "source_path": "docs/en/docs/tutorial/security/simple-oauth2.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/tutorial/security/simple-oauth2.md",
+      "chars": 8782,
+      "words": 1349
+    },
+    {
+      "doc_id": "async",
+      "title": "Concurrency and async / await",
+      "source_path": "docs/en/docs/async.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/async.md",
+      "chars": 23105,
+      "words": 3670
+    },
+    {
+      "doc_id": "advanced__lifespan",
+      "title": "Lifespan Dependencies",
+      "source_path": "docs/en/docs/advanced/lifespan.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/advanced/lifespan.md",
+      "chars": 4889,
+      "words": 657
+    },
+    {
+      "doc_id": "advanced__custom-response",
+      "title": "Custom Response - HTML, Stream, File, others",
+      "source_path": "docs/en/docs/advanced/custom-response.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/advanced/custom-response.md",
+      "chars": 9784,
+      "words": 1459
+    },
+    {
+      "doc_id": "advanced__response-directly",
+      "title": "Return a Response Directly",
+      "source_path": "docs/en/docs/advanced/response-directly.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/advanced/response-directly.md",
+      "chars": 3732,
+      "words": 576
+    },
+    {
+      "doc_id": "advanced__additional-responses",
+      "title": "Additional Responses in OpenAPI",
+      "source_path": "docs/en/docs/advanced/additional-responses.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/advanced/additional-responses.md",
+      "chars": 8077,
+      "words": 910
+    },
+    {
+      "doc_id": "advanced__websockets",
+      "title": "WebSockets",
+      "source_path": "docs/en/docs/advanced/websockets.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/advanced/websockets.md",
+      "chars": 4741,
+      "words": 664
+    },
+    {
+      "doc_id": "advanced__settings",
+      "title": "Settings and Environment Variables",
+      "source_path": "docs/en/docs/advanced/settings.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/advanced/settings.md",
+      "chars": 10646,
+      "words": 1576
+    },
+    {
+      "doc_id": "advanced__behind-a-proxy",
+      "title": "Behind a Proxy",
+      "source_path": "docs/en/docs/advanced/behind-a-proxy.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/advanced/behind-a-proxy.md",
+      "chars": 14021,
+      "words": 1910
+    },
+    {
+      "doc_id": "advanced__testing-dependencies",
+      "title": "Testing Dependencies with Overrides",
+      "source_path": "docs/en/docs/advanced/testing-dependencies.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/advanced/testing-dependencies.md",
+      "chars": 2162,
+      "words": 349
+    },
+    {
+      "doc_id": "deployment__concepts",
+      "title": "Deployments Concepts",
+      "source_path": "docs/en/docs/deployment/concepts.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/deployment/concepts.md",
+      "chars": 18069,
+      "words": 3012
+    },
+    {
+      "doc_id": "deployment__server-workers",
+      "title": "Server Workers - Uvicorn with Workers",
+      "source_path": "docs/en/docs/deployment/server-workers.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/deployment/server-workers.md",
+      "chars": 8241,
+      "words": 868
+    },
+    {
+      "doc_id": "deployment__docker",
+      "title": "FastAPI in Containers - Docker",
+      "source_path": "docs/en/docs/deployment/docker.md",
+      "source_url": "https://raw.githubusercontent.com/fastapi/fastapi/fa942656050bc6f5db4b0191f8edb54cabc8a7af/docs/en/docs/deployment/docker.md",
+      "chars": 27657,
+      "words": 4097
+    }
+  ]
+}
