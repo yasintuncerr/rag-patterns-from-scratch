@@ -15,6 +15,7 @@ from rag_patterns.core.schemas import (
     RAGResponse,
     RetrievedChunk,
 )
+from rag_patterns.core.vector_store import NumpyCosineVectorStore, VectorStore
 
 __all__ = [
     "Chunk",
@@ -22,10 +23,12 @@ __all__ = [
     "EmbeddingProvider",
     "EvalQuestion",
     "HashEmbeddingProvider",
+    "NumpyCosineVectorStore",
     "RAGResponse",
     "RecursiveCharacterChunker",
     "RetrievedChunk",
     "SentenceTransformerEmbeddings",
+    "VectorStore",
     "build_embedding_provider",
     "load_markdown_corpus",
 ]
