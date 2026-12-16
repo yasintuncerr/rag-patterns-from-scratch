@@ -7,6 +7,7 @@ from rag_patterns.core.embeddings import (
     SentenceTransformerEmbeddings,
     build_embedding_provider,
 )
+from rag_patterns.core.llm import GeminiLLM, LLMProvider, MockLLM, build_llm_provider
 from rag_patterns.core.loader import load_markdown_corpus
 from rag_patterns.core.schemas import (
     Chunk,
@@ -22,7 +23,10 @@ __all__ = [
     "Document",
     "EmbeddingProvider",
     "EvalQuestion",
+    "GeminiLLM",
     "HashEmbeddingProvider",
+    "LLMProvider",
+    "MockLLM",
     "NumpyCosineVectorStore",
     "RAGResponse",
     "RecursiveCharacterChunker",
@@ -30,5 +34,6 @@ __all__ = [
     "SentenceTransformerEmbeddings",
     "VectorStore",
     "build_embedding_provider",
+    "build_llm_provider",
     "load_markdown_corpus",
 ]
