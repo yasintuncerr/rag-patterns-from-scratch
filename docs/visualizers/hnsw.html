@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
-  <title>HNSW &amp; ANN Çok Katmanlı Graf Görselleştirici</title>
+  <title>HNSW &amp; ANN Multi-Layer Graph Visualizer</title>
   <link rel="stylesheet" href="../assets/theme.css" />
   <style>
     .hidden { display: none !important; }
@@ -21,25 +21,25 @@
 </head>
 <body>
   <main class="container">
-    <nav class="topbar" aria-label="Üst menü">
-      <a href="../index.html">← Laboratuvar Ana Sayfa</a>
+    <nav class="topbar" aria-label="Primary navigation">
+      <a href="../index.html">← Interactive Lab Home</a>
       <div class="topbar-links">
-        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/bonus-hnsw-ann.md">Teori Notu (.md)</a>
+        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/bonus-hnsw-ann.md">Theory Note (.md)</a>
       </div>
     </nav>
 
-    <h1>HNSW (Hierarchical Navigable Small World) Gezgini</h1>
+    <h1>HNSW (Hierarchical Navigable Small World) Explorer</h1>
     <p class="lead">
-      3 katmanlı gerçek HNSW aramasını adım adım oynat (Katman 0’a tıklayarak <code>q</code> sorgusunu taşı),
-      <code>P(l ≥ k) = M⁻ᵏ</code> üstel dağılımını hesapla ve RNG mercek (lune) budama geometrisini sürükleyerek dene.
+      Step through a live 3-layer HNSW search (click Layer 0 to move query <code>q</code>),
+      compute the exponential layer distribution <code>P(l ≥ k) = M⁻ᵏ</code>, and drag points to test RNG lune pruning.
     </p>
 
     <div class="panel">
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
         <div class="tabs" role="tablist">
-          <button id="tab-search" class="tab-btn" role="tab" aria-selected="true">1. Katmanlı Arama</button>
-          <button id="tab-dist" class="tab-btn" role="tab" aria-selected="false">2. Katman Dağılımı</button>
-          <button id="tab-rng" class="tab-btn" role="tab" aria-selected="false">3. RNG Budama</button>
+          <button id="tab-search" class="tab-btn" role="tab" aria-selected="true">1. Layered Search</button>
+          <button id="tab-dist" class="tab-btn" role="tab" aria-selected="false">2. Layer Distribution</button>
+          <button id="tab-rng" class="tab-btn" role="tab" aria-selected="false">3. RNG Pruning</button>
         </div>
         <span class="mono muted" style="font-size:0.8rem;">HNSW • O(log N)</span>
       </div>
@@ -47,9 +47,9 @@
       <!-- Controls: Search -->
       <div id="ctrl-search" class="ctrl-bar">
         <div style="display:flex; gap:6px; align-items:center;">
-          <button id="btn-play" class="btn primary small">Oynat</button>
-          <button id="btn-step" class="btn small">Adım +1</button>
-          <button id="btn-reset" class="btn small">Sıfırla</button>
+          <button id="btn-play" class="btn primary small">Play</button>
+          <button id="btn-step" class="btn small">Step +1</button>
+          <button id="btn-reset" class="btn small">Reset</button>
         </div>
         <div style="display:flex; align-items:center; gap:12px;">
           <label style="display:flex; align-items:center; gap:6px;" class="muted">
@@ -57,21 +57,21 @@
             <input id="sl-ef" type="range" min="2" max="10" value="5" style="width:90px;" />
             <strong id="val-ef" class="mono tabular" style="color:var(--fg);">5</strong>
           </label>
-          <span class="muted">Katman 0’a tıkla → <code>q</code> taşı</span>
+          <span class="muted">Click Layer 0 to move <code>q</code></span>
         </div>
       </div>
 
       <!-- Controls: Distribution -->
       <div id="ctrl-dist" class="ctrl-bar hidden">
         <label style="display:flex; align-items:center; gap:8px;" class="muted">
-          <span class="mono">M (bağ/düğüm):</span>
+          <span class="mono">M (edges/node):</span>
           <input id="sl-m" type="range" min="4" max="32" step="2" value="16" style="width:120px;" />
           <strong id="val-m" class="mono tabular" style="color:var(--fg);">16</strong>
         </label>
         <label style="display:flex; align-items:center; gap:8px;" class="muted">
-          <span class="mono">N (vektör):</span>
+          <span class="mono">N (vectors):</span>
           <input id="sl-n" type="range" min="3" max="7" step="0.5" value="6" style="width:120px;" />
-          <strong id="val-n" class="mono tabular" style="color:var(--fg);">1.000.000</strong>
+          <strong id="val-n" class="mono tabular" style="color:var(--fg);">1,000,000</strong>
         </label>
         <span class="mono muted">P(l ≥ k) = M⁻ᵏ</span>
       </div>
@@ -79,12 +79,12 @@
       <!-- Controls: RNG -->
       <div id="ctrl-rng" class="ctrl-bar hidden">
         <span class="muted">
-          <strong style="color:var(--fg);">r</strong> (seçili komşu) veya
-          <strong style="color:var(--fg);">e</strong> (aday) noktalarını sürükle
+          Drag <strong style="color:var(--fg);">r</strong> (selected neighbor) or
+          <strong style="color:var(--fg);">e</strong> (candidate)
         </span>
         <div style="display:flex; gap:6px;">
-          <button id="btn-rng-accept" class="btn small">Kabul Örneği</button>
-          <button id="btn-rng-prune" class="btn small">Budama Örneği</button>
+          <button id="btn-rng-accept" class="btn small">Accept Example</button>
+          <button id="btn-rng-prune" class="btn small">Prune Example</button>
         </div>
       </div>
 
@@ -99,9 +99,10 @@
     </div>
 
     <div class="note-box">
-      <strong>Parametreler Nereden Geliyor?</strong>
-      <code>m_L = 1 / ln(M)</code> üst katmanları her seviyede tam <code>M</code> kat seyreltir (<code>O(log N)</code>).
-      <code>M = 16</code> recall ↔ RAM dengesidir; <code>ef_search</code> ise indeksi yeniden kurmadan sorgu anında hız ↔ doğruluk ayarını yapmanı sağlar.
+      <strong>Where Do the Parameters Come From?</strong>
+      <code>m_L = 1 / ln(M)</code> thins upper layers by factor <code>M</code> per level, keeping expected hops per
+      layer constant (<code>O(log N)</code> total). <code>M = 16</code> balances recall vs. RAM;
+      <code>ef_search</code> tunes query-time recall vs. latency without rebuilding the index.
     </div>
   </main>
 
@@ -223,7 +224,7 @@
           layer: 2, curr: ep, pathEdges: [],
           visitedLayer: { 2: new Set([ep]), 1: new Set(), 0: new Set() },
           beam: [], topK: [], evalCount,
-          desc: `Katman 2 giriş düğümü #${ep} üzerinden başla (ef = 1 greedy).`
+          desc: `Enter Layer 2 at entry node #${ep} (ef = 1 greedy).`
         });
 
         for (let lv = 2; lv >= 1; lv--) {
@@ -246,7 +247,7 @@
                 pathEdges: pathEdges.map(e => ({ ...e })),
                 visitedLayer: { 2: new Set(visitedLayer[2]), 1: new Set(visitedLayer[1]), 0: new Set(visitedLayer[0]) },
                 beam: [], topK: [], evalCount,
-                desc: `Katman ${lv} greedy sıçrama → #${curr} (d = ${currD.toFixed(3)}).`
+                desc: `Layer ${lv} greedy hop -> #${curr} (d = ${currD.toFixed(3)}).`
               });
             }
           }
@@ -258,7 +259,7 @@
             pathEdges: pathEdges.map(e => ({ ...e })),
             visitedLayer: { 2: new Set(visitedLayer[2]), 1: new Set(visitedLayer[1]), 0: new Set(visitedLayer[0]) },
             beam: [], topK: [], evalCount,
-            desc: `Katman ${lv} yerel minimum (#${ep}) → Katman ${lv - 1}’e in.`
+            desc: `Layer ${lv} local minimum (#${ep}) -> descend to Layer ${lv - 1}.`
           });
         }
 
@@ -296,7 +297,7 @@
               pathEdges: pathEdges.map(e => ({ ...e })),
               visitedLayer: { 2: new Set(visitedLayer[2]), 1: new Set(visitedLayer[1]), 0: new Set(visitedLayer[0]) },
               beam: results.map(r => r.id), topK: [], evalCount,
-              desc: `Katman 0 Best-First: #${c.id} genişletildi, aday havuzu (ef=${efSearch}) güncellendi.`
+              desc: `Layer 0 Best-First: expanded #${c.id}, updated beam pool (ef=${efSearch}).`
             });
           }
         }
@@ -308,7 +309,7 @@
           pathEdges: pathEdges.map(e => ({ ...e })),
           visitedLayer: { 2: new Set(visitedLayer[2]), 1: new Set(visitedLayer[1]), 0: new Set(visitedLayer[0]) },
           beam: results.map(r => r.id), topK, evalCount,
-          desc: `Bitti! Top-3 bulundu: [${topK.map(i => '#' + i).join(', ')}] (en yakın d=${results[0].d.toFixed(3)}).`
+          desc: `Done! Top-3 found: [${topK.map(i => '#' + i).join(', ')}] (nearest d=${results[0].d.toFixed(3)}).`
         });
         currentStep = searchSteps.length - 1;
       }
@@ -337,7 +338,7 @@
 
       function drawSearch(W, H, t) {
         const step = searchSteps[currentStep];
-        const names = ['Katman 0 (Tümü)', 'Katman 1 (Orta)', 'Katman 2 (Ekspres)'];
+        const names = ['Layer 0 (All)', 'Layer 1 (Mid)', 'Layer 2 (Express)'];
         for (let lv = 0; lv <= 2; lv++) {
           const p00 = proj(0, 0, lv, W, H), p10 = proj(1, 0, lv, W, H);
           const p11 = proj(1, 1, lv, W, H), p01 = proj(0, 1, lv, W, H);
@@ -415,11 +416,11 @@
 
         document.getElementById('readout-left').textContent = step.desc;
         document.getElementById('readout-right').textContent =
-          `Adım ${currentStep + 1}/${searchSteps.length} • Mesafe ölçümü: ${step.evalCount} / ${N_NODES}`;
+          `Step ${currentStep + 1}/${searchSteps.length} • Distance evals: ${step.evalCount} / ${N_NODES}`;
       }
 
       let paramM = 16, paramLogN = 6;
-      const fmtTR = n => n >= 1e6 ? (n / 1e6).toFixed(n % 1e6 === 0 ? 0 : 1) + 'M' : (n >= 10 ? Math.round(n).toLocaleString('tr-TR') : n.toFixed(1));
+      const fmtEN = n => n >= 1e6 ? (n / 1e6).toFixed(n % 1e6 === 0 ? 0 : 1) + 'M' : (n >= 10 ? Math.round(n).toLocaleString('en-US') : n.toFixed(1));
 
       function drawDist(W, H, t) {
         const N = Math.round(Math.pow(10, paramLogN));
@@ -430,7 +431,7 @@
           rows.push({ k, prob, expected: N * prob });
         }
 
-        const leftM = 86, rightM = 165, topM = 30, botM = 52;
+        const leftM = 86, rightM = 170, topM = 30, botM = 52;
         const availH = H - topM - botM;
         const barH = Math.min(34, Math.max(16, (availH / rows.length) - 8));
         const gap = Math.max(6, (availH - barH * rows.length) / Math.max(1, rows.length - 1));
@@ -439,17 +440,17 @@
 
         ctx.font = '600 12px ui-sans-serif, system-ui, sans-serif';
         ctx.fillStyle = t.muted; ctx.textAlign = 'left';
-        ctx.fillText('Katman', 16, 18);
-        ctx.fillText('Beklenen Düğüm Sayısı (log ölçek)', leftM, 18);
+        ctx.fillText('Layer', 16, 18);
+        ctx.fillText('Expected Node Count (log scale)', leftM, 18);
         ctx.textAlign = 'right';
-        ctx.fillText('Düğüm  |  Olasılık', W - 16, 18);
+        ctx.fillText('Nodes  |  Probability', W - 16, 18);
 
         rows.forEach((r, idx) => {
           const y = topM + idx * (barH + gap);
           const frac = Math.max(0.03, Math.log10(r.expected + 1) / maxLog);
           ctx.fillStyle = r.k === 0 ? t.fg : t.muted;
           ctx.font = '600 12px ui-monospace, monospace'; ctx.textAlign = 'left';
-          ctx.fillText(`Katman ${r.k}`, 16, y + barH * 0.66);
+          ctx.fillText(`Layer ${r.k}`, 16, y + barH * 0.66);
 
           ctx.fillStyle = hexAlpha(t.muted, 0.14);
           ctx.beginPath(); ctx.roundRect(leftM, y, maxW, barH, 5); ctx.fill();
@@ -460,7 +461,7 @@
 
           const pct = r.prob >= 0.01 ? (r.prob * 100).toFixed(r.k === 0 ? 0 : 1) + '%' : (r.prob * 100).toExponential(1) + '%';
           ctx.fillStyle = t.fg; ctx.font = '12px ui-monospace, monospace'; ctx.textAlign = 'right';
-          ctx.fillText(`${fmtTR(r.expected)}   (${pct})`, W - 16, y + barH * 0.66);
+          ctx.fillText(`${fmtEN(r.expected)}   (${pct})`, W - 16, y + barH * 0.66);
         });
 
         const hnswOps = Math.round(paramM * (Math.log(N) / Math.log(paramM)) + 64);
@@ -470,13 +471,13 @@
         ctx.beginPath(); ctx.moveTo(16, sy - 16); ctx.lineTo(W - 16, sy - 16); ctx.stroke();
         ctx.font = '12px ui-monospace, monospace';
         ctx.textAlign = 'left'; ctx.fillStyle = t.muted;
-        ctx.fillText(`Brute-Force: ${N.toLocaleString('tr-TR')} kıyas`, 16, sy + 2);
+        ctx.fillText(`Brute-Force: ${N.toLocaleString('en-US')} checks`, 16, sy + 2);
         ctx.textAlign = 'right'; ctx.fillStyle = t.success;
-        ctx.fillText(`HNSW ≈ ${hnswOps.toLocaleString('tr-TR')} kıyas (~${speedup.toLocaleString('tr-TR')}x hızlı)`, W - 16, sy + 2);
+        ctx.fillText(`HNSW ~ ${hnswOps.toLocaleString('en-US')} checks (~${speedup.toLocaleString('en-US')}x faster)`, W - 16, sy + 2);
 
         document.getElementById('readout-left').textContent =
-          `m_L = 1 / ln(${paramM}) = ${(1 / Math.log(paramM)).toFixed(3)} • Beklenen derinlik L_max ≈ ${Lmax}`;
-        document.getElementById('readout-right').textContent = `N = ${N.toLocaleString('tr-TR')}, M = ${paramM}`;
+          `m_L = 1 / ln(${paramM}) = ${(1 / Math.log(paramM)).toFixed(3)} • Expected depth L_max ~ ${Lmax}`;
+        document.getElementById('readout-right').textContent = `N = ${N.toLocaleString('en-US')}, M = ${paramM}`;
       }
 
       const rngState = { x: { nx: 0.28, ny: 0.54 }, r: { nx: 0.52, ny: 0.44 }, e: { nx: 0.72, ny: 0.37 }, dragging: null };
@@ -517,11 +518,11 @@
           ctx.font = '11px ui-sans-serif, system-ui, sans-serif'; ctx.fillStyle = t.muted;
           ctx.fillText(sub, p.x, p.y + 22);
         };
-        drawNode(px, t.fg, 'x', 'eklenen', false);
-        drawNode(pr, t.primary, 'r', 'seçili', true);
-        drawNode(pe, pruned ? t.error : t.success, 'e', 'aday', true);
+        drawNode(px, t.fg, 'x', 'inserted', false);
+        drawNode(pr, t.primary, 'r', 'selected', true);
+        drawNode(pe, pruned ? t.error : t.success, 'e', 'candidate', true);
 
-        const badge = pruned ? 'BUDANDI: d(r, e) < d(x, e)' : 'BAĞLANDI: d(x, e) < d(r, e)';
+        const badge = pruned ? 'PRUNED: d(r, e) < d(x, e)' : 'CONNECTED: d(x, e) < d(r, e)';
         const col = pruned ? t.error : t.success;
         ctx.font = '600 12px ui-monospace, monospace';
         const bw = ctx.measureText(badge).width + 20;
@@ -531,8 +532,8 @@
         ctx.fillText(badge, W - bw / 2 - 14, 29);
 
         document.getElementById('readout-left').textContent = pruned
-          ? 'r zaten x→e yönünde daha yakın — e yerine farklı yönden komşu aranır.'
-          : 'e, r’nin kapsamadığı yeni bir yönde — x ↔ e kenarı kurulur.';
+          ? 'r already covers the x->e direction — skip e to preserve diverse bridge edges.'
+          : 'e opens a new direction uncovered by r — create edge x <-> e.';
         document.getElementById('readout-right').textContent =
           `d(x,e)=${(dXE / 100).toFixed(2)} vs d(r,e)=${(dRE / 100).toFixed(2)}`;
       }
@@ -552,7 +553,7 @@
 
       function stopPlay() {
         if (playTimer) { clearInterval(playTimer); playTimer = null; }
-        document.getElementById('btn-play').textContent = 'Oynat';
+        document.getElementById('btn-play').textContent = 'Play';
       }
 
       function setTab(tab) {
@@ -572,7 +573,7 @@
       document.getElementById('btn-play').addEventListener('click', () => {
         if (playTimer) { stopPlay(); return; }
         if (currentStep >= searchSteps.length - 1) currentStep = 0;
-        document.getElementById('btn-play').textContent = 'Duraklat';
+        document.getElementById('btn-play').textContent = 'Pause';
         render();
         playTimer = setInterval(() => {
           if (currentStep < searchSteps.length - 1) { currentStep++; render(); }
@@ -591,7 +592,7 @@
       });
       document.getElementById('sl-n').addEventListener('input', e => {
         paramLogN = Number(e.target.value);
-        document.getElementById('val-n').textContent = Math.round(Math.pow(10, paramLogN)).toLocaleString('tr-TR');
+        document.getElementById('val-n').textContent = Math.round(Math.pow(10, paramLogN)).toLocaleString('en-US');
         render();
       });
       document.getElementById('btn-rng-accept').addEventListener('click', () => {

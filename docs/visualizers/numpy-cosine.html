@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
-  <title>NumPy Cosine Similarity &amp; argpartition Görselleştirici</title>
+  <title>NumPy Cosine Similarity &amp; argpartition Visualizer</title>
   <link rel="stylesheet" href="../assets/theme.css" />
   <style>
     .mat-row {
@@ -67,31 +67,31 @@
 </head>
 <body>
   <main class="container">
-    <nav class="topbar" aria-label="Üst menü">
-      <a href="../index.html">← Laboratuvar Ana Sayfa</a>
+    <nav class="topbar" aria-label="Primary navigation">
+      <a href="../index.html">← Interactive Lab Home</a>
       <div class="topbar-links">
-        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/01-naive-rag-cosine.md">Teori Notu (.md)</a>
-        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/src/rag_patterns/core/vector_store.py">Kaynak Kod (vector_store.py)</a>
+        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/01-naive-rag-cosine.md">Theory Note (.md)</a>
+        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/src/rag_patterns/core/vector_store.py">Source (vector_store.py)</a>
       </div>
     </nav>
 
-    <h1>Seviye 01: NumPy L2 Norm, <code>V @ q</code> ve <code>argpartition</code></h1>
+    <h1>Level 01: NumPy L2 Norm, <code>V @ q</code> &amp; <code>argpartition</code></h1>
     <p class="lead">
-      <code>NumpyCosineVectorStore</code> içindeki her matris adımını 4 chunk × 3 boyutlu canlı örnek üzerinde incele.
+      Inspect every matrix operation inside <code>NumpyCosineVectorStore</code> on a live 4-chunk × 3-dim example.
     </p>
 
     <div class="panel">
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
         <div class="tabs" role="tablist">
           <button id="step-1" class="tab-btn" role="tab" aria-selected="true">1. L2 Norm &amp; np.where</button>
-          <button id="step-2" class="tab-btn" role="tab" aria-selected="false">2. Matris Çarpımı (V @ q)</button>
+          <button id="step-2" class="tab-btn" role="tab" aria-selected="false">2. Matrix Dot Product (V @ q)</button>
           <button id="step-3" class="tab-btn" role="tab" aria-selected="false">3. argpartition &amp; argsort</button>
         </div>
-        <span class="mono muted" style="font-size:0.8rem;">4 chunk × 3 boyut</span>
+        <span class="mono muted" style="font-size:0.8rem;">4 chunks × 3 dims</span>
       </div>
 
       <div id="ctrl-hint" class="muted" style="font-size:0.84rem; margin-bottom:12px;">
-        Satırlara tıkla → her chunk’ın <code>norm</code> hesabını ve Satır 3’teki sıfır-vektör korumasını (<code>np.where</code>) gör.
+        Click any row to inspect its <code>norm</code> calculation and Row 3’s zero-vector guard (<code>np.where</code>).
       </div>
 
       <div id="ctrl-query" class="hidden" style="margin-bottom:14px;">
@@ -126,11 +126,11 @@
     </div>
 
     <div class="note-box">
-      <strong>Neden <code>1e-12</code> ve <code>argpartition</code>?</strong>
-      <code>float32</code> yuvarlamasında sıfır olması gereken norm bazen <code>1e-16</code> kalabildiği için
-      <code>norms &gt; 1e-12</code> güvenli eşik sağlar (<code>0/0 = NaN</code> oluşmaz).
-      <code>argpartition</code> ise tüm diziyi <code>O(N log N)</code> sıralamak yerine yalnızca en büyük <code>k</code>
-      elemanı <code>O(N)</code> sürede ayırır.
+      <strong>Why <code>1e-12</code> and <code>argpartition</code>?</strong>
+      Under <code>float32</code> rounding, a theoretical zero norm can leave tiny residuals like <code>1e-16</code>;
+      guarding with <code>norms &gt; 1e-12</code> prevents <code>0 / 0 = NaN</code> from corrupting ranking.
+      <code>argpartition</code> isolates the largest <code>k</code> items in <code>O(N)</code> instead of sorting all
+      <code>N</code> scores in <code>O(N log N)</code>.
     </div>
   </main>
 
@@ -194,17 +194,17 @@
             </div>
           </div>
           <div class="muted" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:0.8rem;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
-            <span><strong>axis=1</strong> → satır boyunca uzunluk</span>
-            <span><strong>keepdims=True</strong> → <code>(4, 1)</code> broadcasting şekli</span>
-            <span style="color:var(--warning);">Satır 3 norm=0 → <code>np.where</code> ile 1.0</span>
+            <span><strong>axis=1</strong> → Euclidean norm per row</span>
+            <span><strong>keepdims=True</strong> → keeps <code>(4, 1)</code> for broadcasting</span>
+            <span style="color:var(--warning);">Row 3 norm=0 → replaced with 1.0 via <code>np.where</code></span>
           </div>
         `;
 
         const r = RAW_V[selectedRow];
         document.getElementById('formula-line').textContent =
           selectedRow === 3
-            ? `Chunk 3: ||[0, 0, 0]|| = 0.00 ≤ 1e-12 → safe_norm = 1.00 → [0.00, 0.00, 0.00] (NaN engellendi)`
-            : `${r.name}: ||[${r.vals.map(fmt).join(', ')}]|| = √(${r.vals.map(v => `${fmt(v)}²`).join(' + ')}) = ${fmt(d.norms[selectedRow])} → satırı ${fmt(d.safeNorms[selectedRow])}’e böl`;
+            ? `Chunk 3: ||[0, 0, 0]|| = 0.00 <= 1e-12 -> safe_norm = 1.00 -> [0.00, 0.00, 0.00] (NaN prevented)`
+            : `${r.name}: ||[${r.vals.map(fmt).join(', ')}]|| = sqrt(${r.vals.map(v => `${fmt(v)}^2`).join(' + ')}) = ${fmt(d.norms[selectedRow])} -> divide row by ${fmt(d.safeNorms[selectedRow])}`;
         document.getElementById('code-line').textContent =
           `norms = np.linalg.norm(arr, axis=1, keepdims=True)  |  safe_norms = np.where(norms > 1e-12, norms, 1.0)`;
         bindRows();
@@ -254,11 +254,11 @@
 
         const vn = d.vNorm[selectedRow];
         const qn = d.qNorm;
-        const terms = [0, 1, 2].map(j => `(${fmt(vn[j])} × ${fmt(qn[j])})`).join(' + ');
+        const terms = [0, 1, 2].map(j => `(${fmt(vn[j])} * ${fmt(qn[j])})`).join(' + ');
         document.getElementById('formula-line').textContent =
           `scores[${selectedRow}] = ${terms} = ${fmt(d.scores[selectedRow])}`;
         document.getElementById('code-line').textContent =
-          `scores = self._matrix @ q   # Birim vektörlerde iç çarpım == Cosine Similarity`;
+          `scores = self._matrix @ q   # Dot product on unit vectors == Cosine Similarity`;
         bindRows();
       }
 
@@ -295,7 +295,7 @@
                 <div style="display:flex;gap:8px;padding:5px;border-radius:10px;border:1px dashed var(--warning);background:color-mix(in srgb,var(--warning) 8%,transparent);">
                   ${rightUnsorted.map(i => pill(i, 'warn')).join('')}
                 </div>
-                <span class="muted" style="font-size:0.76rem;">← [-${topK}:] (henüz sırasız)</span>
+                <span class="muted" style="font-size:0.76rem;">← [-${topK}:] (unsorted top-k)</span>
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
@@ -312,9 +312,9 @@
         `;
 
         document.getElementById('formula-line').textContent =
-          `Sonuç Top-${topK}: ` + finalTop.map((i, r) => `#${r + 1} Chunk ${i} (${fmt(d.scores[i])})`).join('  >  ');
+          `Final Top-${topK}: ` + finalTop.map((i, r) => `#${r + 1} Chunk ${i} (${fmt(d.scores[i])})`).join('  >  ');
         document.getElementById('code-line').textContent =
-          `top_idx = np.argpartition(scores, -${topK})[-${topK}:]  →  top_idx = top_idx[np.argsort(scores[top_idx])[::-1]]`;
+          `top_idx = np.argpartition(scores, -${topK})[-${topK}:]  ->  top_idx = top_idx[np.argsort(scores[top_idx])[::-1]]`;
       }
 
       function bindRows() {

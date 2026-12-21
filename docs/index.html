@@ -1,84 +1,83 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
-  <title>RAG Patterns From Scratch — İnteraktif Görselleştiriciler &amp; Matematik Notları</title>
+  <title>RAG Patterns From Scratch — Interactive Lab &amp; Math Notes</title>
   <link rel="stylesheet" href="assets/theme.css" />
 </head>
 <body>
   <main class="container">
-    <nav class="topbar" aria-label="Üst menü">
+    <nav class="topbar" aria-label="Primary navigation">
       <strong class="mono">rag-patterns-from-scratch</strong>
       <div class="topbar-links">
         <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch">GitHub Repo</a>
-        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/tree/main/docs/notes">Teori Notları (.md)</a>
+        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/tree/main/docs/notes">Theory Notes (.md)</a>
       </div>
     </nav>
 
-    <h1>RAG Patterns From Scratch — İnteraktif Laboratuvar</h1>
+    <h1>RAG Patterns From Scratch — Interactive Lab</h1>
     <p class="lead">
-      “Sıfır sihirli sayı” ilkesiyle: her RAG seviyesinin arkasındaki matematiksel türetmeyi,
-      parametrelerin nereden geldiğini ve 43 resmi FastAPI dokümanı / 40 soruluk Golden QA
-      üzerindeki kontrollü ölçüm sonuçlarını canlı keşfet.
+      Built on a “zero magic numbers” principle: explore the exact algebraic derivations,
+      parameter origins, and controlled benchmark results across 43 official FastAPI docs and 40 Golden QA questions.
     </p>
 
-    <h2>İnteraktif Görselleştiriciler</h2>
-    <section class="grid" aria-label="İnteraktif görselleştirici kartları">
+    <h2>Interactive Visualizers</h2>
+    <section class="grid" aria-label="Interactive visualizer cards">
       <article class="card">
-        <span class="badge primary">Seviye 01 • Naive RAG</span>
+        <span class="badge primary">Level 01 • Naive RAG</span>
         <h3>NumPy L2 Norm, V @ q &amp; argpartition</h3>
         <p>
-          Satır bazlı L2 normalizasyonu, <code>np.where</code> sıfır-vektör koruması,
-          matris-vektör kosinüs çarpımı ve <code>O(N)</code> Top-K seçimini canlı matris üstünde gör.
+          Step through row-wise L2 normalization, <code>np.where</code> zero-vector protection,
+          matrix-vector cosine dot products, and <code>O(N)</code> Top-K selection live.
         </p>
         <div class="topbar-links">
-          <a class="btn primary small" href="visualizers/numpy-cosine.html">Görselleştiriciyi Aç →</a>
-          <a class="btn small" href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/01-naive-rag-cosine.md">Teori Notu</a>
+          <a class="btn primary small" href="visualizers/numpy-cosine.html">Open Visualizer →</a>
+          <a class="btn small" href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/01-naive-rag-cosine.md">Theory Note</a>
         </div>
       </article>
 
       <article class="card">
-        <span class="badge primary">Seviye 02 • Hybrid Search</span>
-        <h3>BM25 Doygunluk Eğrisi &amp; RRF Birleştirme</h3>
+        <span class="badge primary">Level 02 • Hybrid Search</span>
+        <h3>BM25 Saturation Curve &amp; RRF Fusion</h3>
         <p>
-          <code>k₁</code>, <code>b</code> ve <code>|D|/avgdl</code> sürgüleriyle BM25’in
-          hiperbolik tavanını (<code>k₁+1</code>), etkin frekansı (<code>f'=f/B</code>) ve
-          RRF (<code>k=60</code>) sıralama birleşimini canlı test et.
+          Drag <code>k₁</code>, <code>b</code>, and <code>|D|/avgdl</code> to inspect BM25’s
+          hyperbolic ceiling (<code>k₁+1</code>), effective frequency (<code>f'=f/B</code>), and
+          live RRF (<code>k=60</code>) rank fusion.
         </p>
         <div class="topbar-links">
-          <a class="btn primary small" href="visualizers/bm25-curve.html">Görselleştiriciyi Aç →</a>
-          <a class="btn small" href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/02-hybrid-bm25-rrf.md">Teori Notu</a>
+          <a class="btn primary small" href="visualizers/bm25-curve.html">Open Visualizer →</a>
+          <a class="btn small" href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/02-hybrid-bm25-rrf.md">Theory Note</a>
         </div>
       </article>
 
       <article class="card">
-        <span class="badge">Vektör İndeksleme • Bonus</span>
-        <h3>HNSW &amp; ANN Çok Katmanlı Graf Gezgini</h3>
+        <span class="badge">Vector Indexing • Bonus</span>
+        <h3>HNSW &amp; ANN Multi-Layer Graph Explorer</h3>
         <p>
-          3 katmanlı HNSW aramasını adım adım oynat, <code>P(l ≥ k) = M⁻ᵏ</code> üstel
-          katman dağılımını hesapla ve RNG mercek (lune) komşu budamasını sürükleyerek dene.
+          Step through 3-layer HNSW search, inspect the exponential layer distribution
+          <code>P(l ≥ k) = M⁻ᵏ</code>, and drag points to test RNG lune neighbor pruning.
         </p>
         <div class="topbar-links">
-          <a class="btn primary small" href="visualizers/hnsw.html">Görselleştiriciyi Aç →</a>
-          <a class="btn small" href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/bonus-hnsw-ann.md">Teori Notu</a>
+          <a class="btn primary small" href="visualizers/hnsw.html">Open Visualizer →</a>
+          <a class="btn small" href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/bonus-hnsw-ann.md">Theory Note</a>
         </div>
       </article>
     </section>
 
-    <h2>Kontrollü Deney Sonuçları (43 FastAPI Dokümanı • 527 Chunk • 40 Golden QA)</h2>
+    <h2>Controlled Benchmark Results (43 FastAPI Docs • 527 Chunks • 40 Golden QA)</h2>
     <div class="panel" style="overflow-x: auto;">
       <table class="metrics">
         <thead>
           <tr>
-            <th>Seviye</th>
-            <th>Mimari</th>
+            <th>Level</th>
+            <th>Architecture</th>
             <th class="num">Recall@5</th>
             <th class="num">MRR@5</th>
             <th class="num">NDCG@5</th>
             <th class="num">HitRate@5</th>
-            <th class="num">Ort. Gecikme</th>
+            <th class="num">Avg Latency</th>
           </tr>
         </thead>
         <tbody>
@@ -93,7 +92,7 @@
           </tr>
           <tr>
             <td><strong>02 - Hybrid Search</strong></td>
-            <td>Dense + Sıfırdan Okapi BM25 + RRF (<code>k=60</code>, <code>1:1</code>)</td>
+            <td>Dense + From-Scratch Okapi BM25 + RRF (<code>k=60</code>, <code>1:1</code>)</td>
             <td class="num mono tabular" style="color: var(--success); font-weight: 700;">0.953</td>
             <td class="num mono tabular" style="color: var(--success); font-weight: 700;">0.953</td>
             <td class="num mono tabular" style="color: var(--success); font-weight: 700;">0.945</td>
@@ -111,7 +110,7 @@
           </tr>
           <tr class="muted">
             <td>04 - Two-Stage Retrieval</td>
-            <td>Top-25 Aday → Cross-Encoder Reranker ile Top-5</td>
+            <td>Top-25 Candidates → Cross-Encoder Reranker to Top-5</td>
             <td class="num mono">—</td>
             <td class="num mono">—</td>
             <td class="num mono">—</td>
@@ -120,7 +119,7 @@
           </tr>
           <tr class="muted">
             <td>05 - Corrective / Self-RAG</td>
-            <td>Relevance Grader + Fallback + Abstention Kalkanı</td>
+            <td>Relevance Grader + Fallback + Abstention Guard</td>
             <td class="num mono">—</td>
             <td class="num mono">—</td>
             <td class="num mono">—</td>

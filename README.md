@@ -2,7 +2,7 @@
 
 Progressive Retrieval-Augmented Generation (RAG) architectures implemented **from scratch** in Python and benchmarked on the **exact same real-world corpus (43 official FastAPI Markdown docs, 50,930 words, MIT)** and the **exact same 40-question Golden QA dataset**.
 
-> **Canlı İnteraktif Görselleştiriciler (GitHub Pages):** [yasintuncerr.github.io/rag-patterns-from-scratch](https://yasintuncerr.github.io/rag-patterns-from-scratch/)
+> **Live Interactive Visualizers (GitHub Pages):** [yasintuncerr.github.io/rag-patterns-from-scratch](https://yasintuncerr.github.io/rag-patterns-from-scratch/)
 
 ---
 
@@ -42,19 +42,19 @@ Controlled experiment on `data/eval/golden_qa.jsonl` (**32 answerable** across 4
 | **04 - Two-Stage Retrieval** | Top-25 Retrieval → Cross-Encoder Rerank to Top-5 | Planned | — | — | — | — | — |
 | **05 - Corrective / Self-RAG** | Relevance Grader + Fallback + Abstention Check | Planned | — | — | — | — | — |
 
-*(Bonus ablation: Pure Dense alone scored `0.896 MRR@5` and Pure BM25 alone scored `0.875 MRR@5` — combining both with parameter-free `1:1` RRF beat both individual engines at **`0.953 MRR@5`**.)*
+*(Controlled ablation: Pure Dense alone scored `0.896 MRR@5` and Pure BM25 alone scored `0.875 MRR@5` — fusing both with zero-tuning `1:1` RRF beat both individual engines at **`0.953 MRR@5`**.)*
 
 ---
 
-## Teori Notları & İnteraktif Görselleştiriciler (“Sıfır Sihirli Sayı”)
+## Theory Notes & Interactive Visualizers (“Zero Magic Numbers”)
 
-Her konunun cebirsel türetmesi, parametrelerin nereden geldiği (sınır değerleri ve deneysel aralıkları) ve etkileşimli görselleştiricisi:
+Every level includes full algebraic derivations, parameter origin/boundary tables (where every constant comes from and what happens at its extremes), and a standalone interactive visualizer:
 
-| Konu | GitHub Teori Notu (LaTeX + Mermaid) | Canlı İnteraktif Araç (GitHub Pages) |
+| Topic | Theory Note (LaTeX + Mermaid) | Live Interactive Tool (GitHub Pages) |
 | :--- | :--- | :--- |
-| **Seviye 01 — Naive RAG & Cosine** | [01-naive-rag-cosine.md](docs/notes/01-naive-rag-cosine.md) | [NumPy L2 Norm, `V @ q` & `argpartition` →](https://yasintuncerr.github.io/rag-patterns-from-scratch/visualizers/numpy-cosine.html) |
-| **Seviye 02 — Hybrid BM25 & RRF** | [02-hybrid-bm25-rrf.md](docs/notes/02-hybrid-bm25-rrf.md) | [BM25 Doygunluk Eğrisi & RRF Gezgini →](https://yasintuncerr.github.io/rag-patterns-from-scratch/visualizers/bm25-curve.html) |
-| **Bonus — HNSW & ANN İndeksleri** | [bonus-hnsw-ann.md](docs/notes/bonus-hnsw-ann.md) | [3 Katmanlı HNSW & RNG Budama →](https://yasintuncerr.github.io/rag-patterns-from-scratch/visualizers/hnsw.html) |
+| **Level 01 — Naive RAG & Cosine** | [01-naive-rag-cosine.md](docs/notes/01-naive-rag-cosine.md) | [NumPy L2 Norm, `V @ q` & `argpartition` →](https://yasintuncerr.github.io/rag-patterns-from-scratch/visualizers/numpy-cosine.html) |
+| **Level 02 — Hybrid BM25 & RRF** | [02-hybrid-bm25-rrf.md](docs/notes/02-hybrid-bm25-rrf.md) | [BM25 Saturation Curve & RRF Explorer →](https://yasintuncerr.github.io/rag-patterns-from-scratch/visualizers/bm25-curve.html) |
+| **Bonus — HNSW & ANN Indexes** | [bonus-hnsw-ann.md](docs/notes/bonus-hnsw-ann.md) | [3-Layer HNSW Search & RNG Pruning →](https://yasintuncerr.github.io/rag-patterns-from-scratch/visualizers/hnsw.html) |
 
 ---
 

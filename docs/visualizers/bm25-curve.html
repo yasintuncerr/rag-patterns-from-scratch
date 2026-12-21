@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
-  <title>BM25 Doygunluk Eğrisi &amp; RRF Birleştirme Görselleştirici</title>
+  <title>BM25 Saturation Curve &amp; RRF Fusion Visualizer</title>
   <link rel="stylesheet" href="../assets/theme.css" />
   <style>
     .hidden { display: none !important; }
@@ -21,24 +21,24 @@
 </head>
 <body>
   <main class="container">
-    <nav class="topbar" aria-label="Üst menü">
-      <a href="../index.html">← Laboratuvar Ana Sayfa</a>
+    <nav class="topbar" aria-label="Primary navigation">
+      <a href="../index.html">← Interactive Lab Home</a>
       <div class="topbar-links">
-        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/02-hybrid-bm25-rrf.md">Teori Notu (.md)</a>
-        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/src/rag_patterns/levels/level_02_hybrid/bm25.py">Kaynak Kod (bm25.py)</a>
+        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/02-hybrid-bm25-rrf.md">Theory Note (.md)</a>
+        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/src/rag_patterns/levels/level_02_hybrid/bm25.py">Source (bm25.py)</a>
       </div>
     </nav>
 
-    <h1>Seviye 02: BM25 Doygunluk Eğrisi &amp; RRF Birleştirme</h1>
+    <h1>Level 02: BM25 Saturation Curve &amp; RRF Fusion</h1>
     <p class="lead">
-      BM25’teki <code>k₁</code>, <code>b</code> ve <code>|D|/avgdl</code> parametrelerinin eğriyi nasıl büktüğünü ve
-      RRF’deki <code>k</code> ile <code>w_dense / w_bm25</code> ağırlıklarının <code>q32</code> sıralamasını nasıl değiştirdiğini canlı dene.
+      Explore how <code>k₁</code>, <code>b</code>, and <code>|D|/avgdl</code> shape BM25’s hyperbolic TF curve,
+      and how RRF’s <code>k</code> and weights (<code>w_dense</code>, <code>w_bm25</code>) re-rank <code>q32</code> live.
     </p>
 
     <div class="panel">
       <div class="tabs" role="tablist" style="margin-bottom:16px;">
-        <button id="tab-bm25" class="tab-btn" role="tab" aria-selected="true">1. BM25 Doygunluk &amp; Uzunluk</button>
-        <button id="tab-rrf" class="tab-btn" role="tab" aria-selected="false">2. RRF Canlı Sıralama (q32)</button>
+        <button id="tab-bm25" class="tab-btn" role="tab" aria-selected="true">1. BM25 Saturation &amp; Length Norm</button>
+        <button id="tab-rrf" class="tab-btn" role="tab" aria-selected="false">2. Live RRF Rank Fusion (q32)</button>
       </div>
 
       <!-- TAB 1: BM25 -->
@@ -46,21 +46,21 @@
         <div class="controls-grid" style="margin-bottom:14px;">
           <label class="slider-label">
             <div class="slider-head mono">
-              <span>k₁ (doygunluk)</span>
+              <span>k₁ (saturation)</span>
               <strong id="val-k1" class="tabular" style="color:var(--primary);">1.50</strong>
             </div>
             <input id="sl-k1" type="range" min="0" max="5" step="0.1" value="1.5" />
           </label>
           <label class="slider-label">
             <div class="slider-head mono">
-              <span>b (uzunluk ağırlığı)</span>
+              <span>b (length weight)</span>
               <strong id="val-b" class="tabular" style="color:var(--success);">0.75</strong>
             </div>
             <input id="sl-b" type="range" min="0" max="1" step="0.05" value="0.75" />
           </label>
           <label class="slider-label">
             <div class="slider-head mono">
-              <span>|D| / avgdl (boy oranı)</span>
+              <span>|D| / avgdl (doc length ratio)</span>
               <strong id="val-len" class="tabular" style="color:var(--warning);">1.00x</strong>
             </div>
             <input id="sl-len" type="range" min="0.25" max="4" step="0.25" value="1" />
@@ -82,21 +82,21 @@
         <div class="controls-grid" style="margin-bottom:14px;">
           <label class="slider-label">
             <div class="slider-head mono">
-              <span>k (yumuşatma sabiti)</span>
+              <span>k (rank smoothing)</span>
               <strong id="val-rrfk" class="tabular" style="color:var(--warning);">60</strong>
             </div>
             <input id="sl-rrfk" type="range" min="1" max="200" step="1" value="60" />
           </label>
           <label class="slider-label">
             <div class="slider-head mono">
-              <span>w_dense (semantik oy)</span>
+              <span>w_dense (semantic vote)</span>
               <strong id="val-wd" class="tabular" style="color:var(--primary);">1.00</strong>
             </div>
             <input id="sl-wd" type="range" min="0" max="2" step="0.1" value="1.0" />
           </label>
           <label class="slider-label">
             <div class="slider-head mono">
-              <span>w_bm25 (kelime oyu)</span>
+              <span>w_bm25 (lexical vote)</span>
               <strong id="val-wb" class="tabular" style="color:var(--success);">1.00</strong>
             </div>
             <input id="sl-wb" type="range" min="0" max="2" step="0.1" value="1.0" />
@@ -113,11 +113,12 @@
     </div>
 
     <div class="note-box">
-      <strong>Sıfır Sihirli Sayı Notu:</strong>
-      BM25’te <code>k₁ ∈ [1.2, 2.0]</code> ve <code>b = 0.75</code> TREC deneylerinden gelir; <code>f' = f / B</code>
-      yazıp pay/paydayı <code>B</code> ile genişletince paydada <code>k₁ · (1 - b + b·|D|/avgdl)</code> oluşur.
-      RRF’de <code>k ∈ [40, 100]</code> düz bir platodur (<code>60</code> sadece yuvarlak konvansiyon);
-      <code>k = 1</code> yapıp yukarıdaki <code>q32</code> sekmesinde tek-liste #1’in nasıl baskınlaştığını bizzat gör!
+      <strong>Zero Magic Numbers Note:</strong>
+      BM25’s <code>k₁ ∈ [1.2, 2.0]</code> and <code>b = 0.75</code> come from TREC retrieval experiments; substituting
+      effective frequency <code>f' = f / B</code> and multiplying top &amp; bottom by <code>B</code> produces the
+      denominator <code>f + k₁ · (1 - b + b·|D|/avgdl)</code>. In RRF, <code>k ∈ [40, 100]</code> forms a flat
+      plateau (<code>60</code> is simply the standard round convention)—drag <code>k = 1</code> in Tab 2 to watch a
+      single-engine #1 overpower consensus!
     </div>
   </main>
 
@@ -131,10 +132,10 @@
 
       // Realistic q32 ranks (ge/le numeric path validations)
       const RRF_ITEMS = [
-        { id: 'path-params-numeric::0004', denseRank: 3, bm25Rank: 1, tag: 'Doğru Hedef' },
-        { id: 'query-params::0001', denseRank: 2, bm25Rank: 3, tag: 'Yakın Komşu' },
-        { id: 'body::0002', denseRank: 1, bm25Rank: null, tag: 'Sadece Dense #1' },
-        { id: 'path-params-numeric::0002', denseRank: null, bm25Rank: 2, tag: 'Sadece BM25 #2' },
+        { id: 'path-params-numeric::0004', denseRank: 3, bm25Rank: 1, tag: 'Ground-Truth Target' },
+        { id: 'query-params::0001', denseRank: 2, bm25Rank: 3, tag: 'Close Sibling' },
+        { id: 'body::0002', denseRank: 1, bm25Rank: null, tag: 'Dense-Only #1' },
+        { id: 'path-params-numeric::0002', denseRank: null, bm25Rank: 2, tag: 'BM25-Only #2' },
       ];
 
       function getColors() {
@@ -192,7 +193,7 @@
           ctx.fillStyle = c.muted;
           ctx.fillText(String(fv), xOf(fv), H - 16);
         }
-        ctx.fillText('f (kelimenin chunk içinde geçme sayısı)', padL + plotW / 2, H - 3);
+        ctx.fillText('f (term frequency inside chunk)', padL + plotW / 2, H - 3);
 
         // Asymptote y = k1 + 1
         const ceilY = yOf(k1 + 1);
@@ -204,9 +205,9 @@
         ctx.restore();
         ctx.fillStyle = c.warning;
         ctx.textAlign = 'right';
-        ctx.fillText(`Tavan = k₁ + 1 = ${(k1 + 1).toFixed(2)}`, W - padR - 4, ceilY - 6);
+        ctx.fillText(`Ceiling = k₁ + 1 = ${(k1 + 1).toFixed(2)}`, W - padR - 4, ceilY - 6);
 
-        // Baseline curve (B = 1.0)
+        // Reference curve (B = 1.0)
         ctx.save();
         ctx.setLineDash([3, 3]);
         ctx.strokeStyle = c.muted;
@@ -234,7 +235,7 @@
         }
         ctx.stroke();
 
-        // f=1 dot
+        // f = 1 dot
         const y1 = bm25Tf(1, k1, B);
         ctx.beginPath();
         ctx.arc(xOf(1), yOf(y1), 4.8, 0, Math.PI * 2);
@@ -251,19 +252,19 @@
           ctx.fill();
           ctx.fillStyle = c.fg;
           ctx.textAlign = 'left';
-          ctx.fillText(`½ tavan (f = ${fHalf.toFixed(2)})`, Math.min(W - 140, xOf(fHalf) + 8), yOf(yHalf) + 14);
+          ctx.fillText(`½ ceiling (f = ${fHalf.toFixed(2)})`, Math.min(W - 150, xOf(fHalf) + 8), yOf(yHalf) + 14);
         }
 
         ctx.textAlign = 'left';
         ctx.fillStyle = c.primary;
-        ctx.fillText(`━ Aktif (B = ${B.toFixed(2)})`, padL + 6, 17);
+        ctx.fillText(`━ Active (B = ${B.toFixed(2)})`, padL + 6, 17);
         ctx.fillStyle = c.muted;
-        ctx.fillText('┄ Ortalama doküman (B = 1.00)', padL + 150, 17);
+        ctx.fillText('┄ Average doc (B = 1.00)', padL + 150, 17);
 
         document.getElementById('bm25-left').textContent =
-          `B = 1 - ${b.toFixed(2)} + ${b.toFixed(2)}×${lenRatio.toFixed(2)} = ${B.toFixed(2)}  |  f' = f / ${B.toFixed(2)}`;
+          `B = 1 - ${b.toFixed(2)} + ${b.toFixed(2)}*${lenRatio.toFixed(2)} = ${B.toFixed(2)}  |  f' = f / ${B.toFixed(2)}`;
         document.getElementById('bm25-right').textContent =
-          `f=1 → ${y1.toFixed(2)}  |  f=5 → ${bm25Tf(5, k1, B).toFixed(2)}  |  f=20 → ${bm25Tf(20, k1, B).toFixed(2)}`;
+          `f=1 -> ${y1.toFixed(2)}  |  f=5 -> ${bm25Tf(5, k1, B).toFixed(2)}  |  f=20 -> ${bm25Tf(20, k1, B).toFixed(2)}`;
       }
 
       function renderRRF() {
@@ -278,12 +279,12 @@
           <table class="metrics">
             <thead>
               <tr>
-                <th>Final Sıra</th>
+                <th>Final Rank</th>
                 <th>Chunk</th>
-                <th class="num">Dense Sıra</th>
-                <th class="num">BM25 Sıra</th>
-                <th style="min-width:150px;">Katkı (Mavi=Dense, Yeşil=BM25)</th>
-                <th class="num">RRF Skoru</th>
+                <th class="num">Dense Rank</th>
+                <th class="num">BM25 Rank</th>
+                <th style="min-width:150px;">Contribution (Blue=Dense, Green=BM25)</th>
+                <th class="num">RRF Score</th>
               </tr>
             </thead>
             <tbody>
@@ -316,9 +317,9 @@
         const r1 = 1 / (rrfK + 1);
         const r10 = 1 / (rrfK + 10);
         document.getElementById('rrf-left').textContent =
-          `Kazanan: #1 ${rows[0].id} (RRF = ${rows[0].total.toFixed(5)})`;
+          `Winner: #1 ${rows[0].id} (RRF = ${rows[0].total.toFixed(5)})`;
         document.getElementById('rrf-right').textContent =
-          `k=${rrfK} için #1 / #10 oranı: ${(r1 / r10).toFixed(2)}×`;
+          `At k=${rrfK}, #1 / #10 ratio: ${(r1 / r10).toFixed(2)}x`;
       }
 
       function render() {
