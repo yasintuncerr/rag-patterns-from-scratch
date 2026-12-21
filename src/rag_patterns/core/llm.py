@@ -26,7 +26,7 @@ class GeminiLLM:
 
     def __init__(
         self,
-        model_name: str = "gemini-2.5-flash",
+        model_name: str = "gemini-3.5-flash-lite",
         api_key: str | None = None,
     ) -> None:
         from google import genai
@@ -92,7 +92,7 @@ class MockLLM:
 
 def build_llm_provider(
     provider: str = "gemini",
-    model_name: str = "gemini-2.5-flash",
+    model_name: str = "gemini-3.5-flash-lite",
     api_key: str | None = None,
 ) -> LLMProvider:
     """Instantiate an LLM provider by name."""
