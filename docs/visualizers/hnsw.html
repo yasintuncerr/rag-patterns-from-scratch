@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>HNSW &amp; ANN Çok Katmanlı Graf Görselleştirici</title>
+  <link rel="stylesheet" href="../assets/theme.css" />
+  <style>
+    .hidden { display: none !important; }
+    .ctrl-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 0.84rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <nav class="topbar" aria-label="Üst menü">
+      <a href="../index.html">← Laboratuvar Ana Sayfa</a>
+      <div class="topbar-links">
+        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/bonus-hnsw-ann.md">Teori Notu (.md)</a>
+      </div>
+    </nav>
+
+    <h1>HNSW (Hierarchical Navigable Small World) Gezgini</h1>
+    <p class="lead">
+      3 katmanlı gerçek HNSW aramasını adım adım oynat (Katman 0’a tıklayarak <code>q</code> sorgusunu taşı),
+      <code>P(l ≥ k) = M⁻ᵏ</code> üstel dağılımını hesapla ve RNG mercek (lune) budama geometrisini sürükleyerek dene.
+    </p>
+
+    <div class="panel">
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
+        <div class="tabs" role="tablist">
+          <button id="tab-search" class="tab-btn" role="tab" aria-selected="true">1. Katmanlı Arama</button>
+          <button id="tab-dist" class="tab-btn" role="tab" aria-selected="false">2. Katman Dağılımı</button>
+          <button id="tab-rng" class="tab-btn" role="tab" aria-selected="false">3. RNG Budama</button>
+        </div>
+        <span class="mono muted" style="font-size:0.8rem;">HNSW • O(log N)</span>
+      </div>
+
+      <!-- Controls: Search -->
+      <div id="ctrl-search" class="ctrl-bar">
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button id="btn-play" class="btn primary small">Oynat</button>
+          <button id="btn-step" class="btn small">Adım +1</button>
+          <button id="btn-reset" class="btn small">Sıfırla</button>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <label style="display:flex; align-items:center; gap:6px;" class="muted">
+            <span class="mono">ef_search:</span>
+            <input id="sl-ef" type="range" min="2" max="10" value="5" style="width:90px;" />
+            <strong id="val-ef" class="mono tabular" style="color:var(--fg);">5</strong>
+          </label>
+          <span class="muted">Katman 0’a tıkla → <code>q</code> taşı</span>
+        </div>
+      </div>
+
+      <!-- Controls: Distribution -->
+      <div id="ctrl-dist" class="ctrl-bar hidden">
+        <label style="display:flex; align-items:center; gap:8px;" class="muted">
+          <span class="mono">M (bağ/düğüm):</span>
+          <input id="sl-m" type="range" min="4" max="32" step="2" value="16" style="width:120px;" />
+          <strong id="val-m" class="mono tabular" style="color:var(--fg);">16</strong>
+        </label>
+        <label style="display:flex; align-items:center; gap:8px;" class="muted">
+          <span class="mono">N (vektör):</span>
+          <input id="sl-n" type="range" min="3" max="7" step="0.5" value="6" style="width:120px;" />
+          <strong id="val-n" class="mono tabular" style="color:var(--fg);">1.000.000</strong>
+        </label>
+        <span class="mono muted">P(l ≥ k) = M⁻ᵏ</span>
+      </div>
+
+      <!-- Controls: RNG -->
+      <div id="ctrl-rng" class="ctrl-bar hidden">
+        <span class="muted">
+          <strong style="color:var(--fg);">r</strong> (seçili komşu) veya
+          <strong style="color:var(--fg);">e</strong> (aday) noktalarını sürükle
+        </span>
+        <div style="display:flex; gap:6px;">
+          <button id="btn-rng-accept" class="btn small">Kabul Örneği</button>
+          <button id="btn-rng-prune" class="btn small">Budama Örneği</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap" style="height:340px;">
+        <canvas id="main-canvas" style="display:block;width:100%;height:100%;"></canvas>
+      </div>
+
+      <div class="readout" style="margin-top:12px;">
+        <span id="readout-left" style="font-weight:600;"></span>
+        <span id="readout-right" class="mono muted tabular"></span>
+      </div>
+    </div>
+
+    <div class="note-box">
+      <strong>Parametreler Nereden Geliyor?</strong>
+      <code>m_L = 1 / ln(M)</code> üst katmanları her seviyede tam <code>M</code> kat seyreltir (<code>O(log N)</code>).
+      <code>M = 16</code> recall ↔ RAM dengesidir; <code>ef_search</code> ise indeksi yeniden kurmadan sorgu anında hız ↔ doğruluk ayarını yapmanı sağlar.
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('main-canvas');
+      const ctx = canvas.getContext('2d');
+      let activeTab = 'search';
+
+      function getTheme() {
+        const cs = getComputedStyle(document.documentElement);
+        const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        return {
+          isDark,
+          fg: cs.getPropertyValue('--fg').trim(),
+          muted: cs.getPropertyValue('--muted').trim(),
+          border: cs.getPropertyValue('--border').trim(),
+          surface: cs.getPropertyValue('--surface').trim(),
+          primary: cs.getPropertyValue('--primary').trim(),
+          accent2: cs.getPropertyValue('--accent2').trim(),
+          success: cs.getPropertyValue('--success').trim(),
+          warning: cs.getPropertyValue('--warning').trim(),
+          error: cs.getPropertyValue('--error').trim(),
+        };
+      }
+
+      function hexAlpha(col, a) {
+        if (!col.startsWith('#')) return col;
+        let h = col.slice(1);
+        if (h.length === 3) h = h.split('').map(x => x + x).join('');
+        const n = parseInt(h, 16);
+        return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+      }
+
+      function mulberry32(a) {
+        return function () {
+          let t = a += 0x6D2B79F5;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      const rand = mulberry32(42);
+      const N_NODES = 26;
+      const nodes = [];
+      for (let i = 0; i < N_NODES; i++) {
+        let x, y, tries = 0;
+        do {
+          x = 0.07 + rand() * 0.86;
+          y = 0.08 + rand() * 0.84;
+          tries++;
+        } while (tries < 60 && nodes.some(p => Math.hypot(p.x - x, p.y - y) < 0.13));
+        nodes.push({ id: i, x, y });
+      }
+
+      const dist2D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+      function pickSpread(pool, count, seedIdx) {
+        const chosen = [pool[seedIdx]];
+        while (chosen.length < count) {
+          let best = null, bestMinD = -1;
+          for (const p of pool) {
+            if (chosen.includes(p)) continue;
+            const minD = Math.min(...chosen.map(c => dist2D(c, p)));
+            if (minD > bestMinD) { bestMinD = minD; best = p; }
+          }
+          chosen.push(best);
+        }
+        return chosen;
+      }
+
+      const leftIdx = nodes.reduce((bi, p, i) => (p.x < nodes[bi].x ? i : bi), 0);
+      const layer1Nodes = pickSpread(nodes, 8, leftIdx);
+      const layer2Nodes = pickSpread(layer1Nodes, 3, 0);
+      const entryNodeId = layer2Nodes[0].id;
+
+      const layers = [
+        { level: 0, ids: nodes.map(n => n.id), adj: new Map() },
+        { level: 1, ids: layer1Nodes.map(n => n.id), adj: new Map() },
+        { level: 2, ids: layer2Nodes.map(n => n.id), adj: new Map() },
+      ];
+
+      function buildEdges(layerObj, maxDeg) {
+        layerObj.ids.forEach(id => layerObj.adj.set(id, new Set()));
+        for (const id of layerObj.ids) {
+          const u = nodes[id];
+          const sorted = layerObj.ids.filter(o => o !== id).sort((a, b) => dist2D(u, nodes[a]) - dist2D(u, nodes[b]));
+          const selected = [];
+          for (const cid of sorted) {
+            if (selected.length >= maxDeg) break;
+            const dUC = dist2D(u, nodes[cid]);
+            const blocked = selected.some(sid => dist2D(nodes[sid], nodes[cid]) < dUC);
+            if (!blocked || selected.length < 2) selected.push(cid);
+          }
+          for (const sid of selected) {
+            layerObj.adj.get(id).add(sid);
+            layerObj.adj.get(sid).add(id);
+          }
+        }
+      }
+      buildEdges(layers[0], 4);
+      buildEdges(layers[1], 3);
+      buildEdges(layers[2], 2);
+
+      let queryPt = { x: 0.80, y: 0.66 };
+      let efSearch = 5;
+      let searchSteps = [];
+      let currentStep = 0;
+      let playTimer = null;
+
+      function runHNSWSearch() {
+        searchSteps = [];
+        let ep = entryNodeId;
+        let evalCount = 1;
+        const pathEdges = [];
+        const visitedLayer = { 2: new Set([ep]), 1: new Set(), 0: new Set() };
+
+        searchSteps.push({
+          layer: 2, curr: ep, pathEdges: [],
+          visitedLayer: { 2: new Set([ep]), 1: new Set(), 0: new Set() },
+          beam: [], topK: [], evalCount,
+          desc: `Katman 2 giriş düğümü #${ep} üzerinden başla (ef = 1 greedy).`
+        });
+
+        for (let lv = 2; lv >= 1; lv--) {
+          let curr = ep;
+          let currD = dist2D(nodes[curr], queryPt);
+          let improved = true;
+          while (improved) {
+            improved = false;
+            let bestN = curr, bestD = currD;
+            for (const nb of layers[lv].adj.get(curr)) {
+              if (!visitedLayer[lv].has(nb)) { visitedLayer[lv].add(nb); evalCount++; }
+              const d = dist2D(nodes[nb], queryPt);
+              if (d < bestD) { bestD = d; bestN = nb; }
+            }
+            if (bestN !== curr) {
+              pathEdges.push({ layer: lv, from: curr, to: bestN, kind: 'hop' });
+              curr = bestN; currD = bestD; improved = true;
+              searchSteps.push({
+                layer: lv, curr,
+                pathEdges: pathEdges.map(e => ({ ...e })),
+                visitedLayer: { 2: new Set(visitedLayer[2]), 1: new Set(visitedLayer[1]), 0: new Set(visitedLayer[0]) },
+                beam: [], topK: [], evalCount,
+                desc: `Katman ${lv} greedy sıçrama → #${curr} (d = ${currD.toFixed(3)}).`
+              });
+            }
+          }
+          ep = curr;
+          pathEdges.push({ layer: lv, from: ep, to: ep, kind: 'drop', toLayer: lv - 1 });
+          visitedLayer[lv - 1].add(ep);
+          searchSteps.push({
+            layer: lv - 1, curr: ep,
+            pathEdges: pathEdges.map(e => ({ ...e })),
+            visitedLayer: { 2: new Set(visitedLayer[2]), 1: new Set(visitedLayer[1]), 0: new Set(visitedLayer[0]) },
+            beam: [], topK: [], evalCount,
+            desc: `Katman ${lv} yerel minimum (#${ep}) → Katman ${lv - 1}’e in.`
+          });
+        }
+
+        const visited0 = new Set([ep]);
+        const candidates = [{ id: ep, d: dist2D(nodes[ep], queryPt) }];
+        const results = [{ id: ep, d: dist2D(nodes[ep], queryPt) }];
+
+        while (candidates.length > 0) {
+          candidates.sort((a, b) => a.d - b.d);
+          results.sort((a, b) => a.d - b.d);
+          const c = candidates.shift();
+          const worst = results[results.length - 1];
+          if (c.d > worst.d && results.length >= efSearch) break;
+
+          let expandedAny = false;
+          for (const nb of layers[0].adj.get(c.id)) {
+            if (visited0.has(nb)) continue;
+            visited0.add(nb);
+            visitedLayer[0].add(nb);
+            evalCount++;
+            const d = dist2D(nodes[nb], queryPt);
+            const curWorst = results[results.length - 1];
+            if (results.length < efSearch || d < curWorst.d) {
+              candidates.push({ id: nb, d });
+              results.push({ id: nb, d });
+              results.sort((a, b) => a.d - b.d);
+              if (results.length > efSearch) results.pop();
+              pathEdges.push({ layer: 0, from: c.id, to: nb, kind: 'beam' });
+              expandedAny = true;
+            }
+          }
+          if (expandedAny) {
+            searchSteps.push({
+              layer: 0, curr: c.id,
+              pathEdges: pathEdges.map(e => ({ ...e })),
+              visitedLayer: { 2: new Set(visitedLayer[2]), 1: new Set(visitedLayer[1]), 0: new Set(visitedLayer[0]) },
+              beam: results.map(r => r.id), topK: [], evalCount,
+              desc: `Katman 0 Best-First: #${c.id} genişletildi, aday havuzu (ef=${efSearch}) güncellendi.`
+            });
+          }
+        }
+
+        results.sort((a, b) => a.d - b.d);
+        const topK = results.slice(0, 3).map(r => r.id);
+        searchSteps.push({
+          layer: 0, curr: topK[0],
+          pathEdges: pathEdges.map(e => ({ ...e })),
+          visitedLayer: { 2: new Set(visitedLayer[2]), 1: new Set(visitedLayer[1]), 0: new Set(visitedLayer[0]) },
+          beam: results.map(r => r.id), topK, evalCount,
+          desc: `Bitti! Top-3 bulundu: [${topK.map(i => '#' + i).join(', ')}] (en yakın d=${results[0].d.toFixed(3)}).`
+        });
+        currentStep = searchSteps.length - 1;
+      }
+
+      function getPlaneGeom(W, H) {
+        const padX = Math.max(60, W * 0.13);
+        const planeW = W - padX * 2 - 50;
+        const skewX = Math.min(64, W * 0.09);
+        const planeH = 76;
+        const baseY = [H - 96, H - 204, H - 312];
+        const startX = padX + 24;
+        return { startX, planeW, skewX, planeH, baseY };
+      }
+
+      function proj(x, y, lv, W, H) {
+        const g = getPlaneGeom(W, H);
+        return { x: g.startX + x * g.planeW + (1 - y) * g.skewX, y: g.baseY[lv] + y * g.planeH };
+      }
+
+      function unprojLayer0(px, py, W, H) {
+        const g = getPlaneGeom(W, H);
+        const y = (py - g.baseY[0]) / g.planeH;
+        const x = (px - g.startX - (1 - y) * g.skewX) / g.planeW;
+        return (x >= 0.02 && x <= 0.98 && y >= 0.02 && y <= 0.98) ? { x, y } : null;
+      }
+
+      function drawSearch(W, H, t) {
+        const step = searchSteps[currentStep];
+        const names = ['Katman 0 (Tümü)', 'Katman 1 (Orta)', 'Katman 2 (Ekspres)'];
+        for (let lv = 0; lv <= 2; lv++) {
+          const p00 = proj(0, 0, lv, W, H), p10 = proj(1, 0, lv, W, H);
+          const p11 = proj(1, 1, lv, W, H), p01 = proj(0, 1, lv, W, H);
+          const active = step.layer === lv;
+
+          ctx.beginPath();
+          ctx.moveTo(p00.x, p00.y); ctx.lineTo(p10.x, p10.y);
+          ctx.lineTo(p11.x, p11.y); ctx.lineTo(p01.x, p01.y);
+          ctx.closePath();
+          ctx.fillStyle = active ? hexAlpha(t.primary, t.isDark ? 0.14 : 0.08) : hexAlpha(t.fg, t.isDark ? 0.04 : 0.025);
+          ctx.fill();
+          ctx.strokeStyle = active ? t.primary : t.border;
+          ctx.lineWidth = active ? 1.6 : 1;
+          ctx.stroke();
+
+          ctx.fillStyle = active ? t.primary : t.muted;
+          ctx.font = '600 12px ui-sans-serif, system-ui, sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText(names[lv], 12, p01.y - 26);
+
+          ctx.strokeStyle = hexAlpha(t.muted, 0.26);
+          ctx.lineWidth = 1;
+          for (const id of layers[lv].ids) {
+            const a = proj(nodes[id].x, nodes[id].y, lv, W, H);
+            for (const nb of layers[lv].adj.get(id)) {
+              if (nb < id) continue;
+              const b = proj(nodes[nb].x, nodes[nb].y, lv, W, H);
+              ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+            }
+          }
+        }
+
+        const q2 = proj(queryPt.x, queryPt.y, 2, W, H), q0 = proj(queryPt.x, queryPt.y, 0, W, H);
+        ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = hexAlpha(t.error, 0.4);
+        ctx.beginPath(); ctx.moveTo(q2.x, q2.y); ctx.lineTo(q0.x, q0.y); ctx.stroke(); ctx.restore();
+
+        for (const e of step.pathEdges) {
+          if (e.kind === 'drop') {
+            const a = proj(nodes[e.from].x, nodes[e.from].y, e.layer, W, H);
+            const b = proj(nodes[e.to].x, nodes[e.to].y, e.toLayer, W, H);
+            ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = t.warning; ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore();
+          } else {
+            const a = proj(nodes[e.from].x, nodes[e.from].y, e.layer, W, H);
+            const b = proj(nodes[e.to].x, nodes[e.to].y, e.layer, W, H);
+            ctx.strokeStyle = e.kind === 'hop' ? t.warning : t.primary;
+            ctx.lineWidth = e.kind === 'hop' ? 2.6 : 1.8;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          }
+        }
+
+        for (let lv = 0; lv <= 2; lv++) {
+          for (const id of layers[lv].ids) {
+            const p = proj(nodes[id].x, nodes[id].y, lv, W, H);
+            const isTopK = lv === 0 && step.topK.includes(id);
+            const isBeam = lv === 0 && step.beam.includes(id);
+            const isCurr = step.layer === lv && step.curr === id;
+            const isVis = step.visitedLayer[lv].has(id);
+            let r = lv === 0 ? 4 : 4.6, fill = hexAlpha(t.muted, 0.55);
+            if (isVis) { fill = t.primary; r = 4.8; }
+            if (isBeam) { fill = t.accent2; r = 5.3; }
+            if (isTopK) { fill = t.success; r = 6.2; }
+            if (isCurr) { fill = t.warning; r = 6.6; }
+            ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
+            if (isCurr || isTopK) { ctx.strokeStyle = t.surface; ctx.lineWidth = 1.6; ctx.stroke(); }
+          }
+        }
+
+        ctx.save(); ctx.translate(q0.x, q0.y); ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = t.error; ctx.fillRect(-5.5, -5.5, 11, 11);
+        ctx.strokeStyle = t.surface; ctx.lineWidth = 1.5; ctx.strokeRect(-5.5, -5.5, 11, 11);
+        ctx.restore();
+        ctx.fillStyle = t.error; ctx.font = '700 12px ui-monospace, monospace'; ctx.textAlign = 'left';
+        ctx.fillText('q', q0.x + 10, q0.y + 4);
+
+        document.getElementById('readout-left').textContent = step.desc;
+        document.getElementById('readout-right').textContent =
+          `Adım ${currentStep + 1}/${searchSteps.length} • Mesafe ölçümü: ${step.evalCount} / ${N_NODES}`;
+      }
+
+      let paramM = 16, paramLogN = 6;
+      const fmtTR = n => n >= 1e6 ? (n / 1e6).toFixed(n % 1e6 === 0 ? 0 : 1) + 'M' : (n >= 10 ? Math.round(n).toLocaleString('tr-TR') : n.toFixed(1));
+
+      function drawDist(W, H, t) {
+        const N = Math.round(Math.pow(10, paramLogN));
+        const Lmax = Math.max(2, Math.floor(Math.log(N) / Math.log(paramM)));
+        const rows = [];
+        for (let k = Lmax; k >= 0; k--) {
+          const prob = Math.pow(paramM, -k);
+          rows.push({ k, prob, expected: N * prob });
+        }
+
+        const leftM = 86, rightM = 165, topM = 30, botM = 52;
+        const availH = H - topM - botM;
+        const barH = Math.min(34, Math.max(16, (availH / rows.length) - 8));
+        const gap = Math.max(6, (availH - barH * rows.length) / Math.max(1, rows.length - 1));
+        const maxW = Math.max(80, W - leftM - rightM);
+        const maxLog = Math.log10(N + 1);
+
+        ctx.font = '600 12px ui-sans-serif, system-ui, sans-serif';
+        ctx.fillStyle = t.muted; ctx.textAlign = 'left';
+        ctx.fillText('Katman', 16, 18);
+        ctx.fillText('Beklenen Düğüm Sayısı (log ölçek)', leftM, 18);
+        ctx.textAlign = 'right';
+        ctx.fillText('Düğüm  |  Olasılık', W - 16, 18);
+
+        rows.forEach((r, idx) => {
+          const y = topM + idx * (barH + gap);
+          const frac = Math.max(0.03, Math.log10(r.expected + 1) / maxLog);
+          ctx.fillStyle = r.k === 0 ? t.fg : t.muted;
+          ctx.font = '600 12px ui-monospace, monospace'; ctx.textAlign = 'left';
+          ctx.fillText(`Katman ${r.k}`, 16, y + barH * 0.66);
+
+          ctx.fillStyle = hexAlpha(t.muted, 0.14);
+          ctx.beginPath(); ctx.roundRect(leftM, y, maxW, barH, 5); ctx.fill();
+
+          const col = r.k === 0 ? t.primary : (r.k === Lmax ? t.warning : t.accent2);
+          ctx.fillStyle = hexAlpha(col, 0.85);
+          ctx.beginPath(); ctx.roundRect(leftM, y, frac * maxW, barH, 5); ctx.fill();
+
+          const pct = r.prob >= 0.01 ? (r.prob * 100).toFixed(r.k === 0 ? 0 : 1) + '%' : (r.prob * 100).toExponential(1) + '%';
+          ctx.fillStyle = t.fg; ctx.font = '12px ui-monospace, monospace'; ctx.textAlign = 'right';
+          ctx.fillText(`${fmtTR(r.expected)}   (${pct})`, W - 16, y + barH * 0.66);
+        });
+
+        const hnswOps = Math.round(paramM * (Math.log(N) / Math.log(paramM)) + 64);
+        const speedup = Math.round(N / hnswOps);
+        const sy = H - 24;
+        ctx.strokeStyle = t.border;
+        ctx.beginPath(); ctx.moveTo(16, sy - 16); ctx.lineTo(W - 16, sy - 16); ctx.stroke();
+        ctx.font = '12px ui-monospace, monospace';
+        ctx.textAlign = 'left'; ctx.fillStyle = t.muted;
+        ctx.fillText(`Brute-Force: ${N.toLocaleString('tr-TR')} kıyas`, 16, sy + 2);
+        ctx.textAlign = 'right'; ctx.fillStyle = t.success;
+        ctx.fillText(`HNSW ≈ ${hnswOps.toLocaleString('tr-TR')} kıyas (~${speedup.toLocaleString('tr-TR')}x hızlı)`, W - 16, sy + 2);
+
+        document.getElementById('readout-left').textContent =
+          `m_L = 1 / ln(${paramM}) = ${(1 / Math.log(paramM)).toFixed(3)} • Beklenen derinlik L_max ≈ ${Lmax}`;
+        document.getElementById('readout-right').textContent = `N = ${N.toLocaleString('tr-TR')}, M = ${paramM}`;
+      }
+
+      const rngState = { x: { nx: 0.28, ny: 0.54 }, r: { nx: 0.52, ny: 0.44 }, e: { nx: 0.72, ny: 0.37 }, dragging: null };
+      const getRngPx = (pt, W, H) => ({ x: pt.nx * W, y: pt.ny * H });
+
+      function drawRng(W, H, t) {
+        const px = getRngPx(rngState.x, W, H), pr = getRngPx(rngState.r, W, H), pe = getRngPx(rngState.e, W, H);
+        const dXE = Math.hypot(pe.x - px.x, pe.y - px.y);
+        const dRE = Math.hypot(pe.x - pr.x, pe.y - pr.y);
+        const pruned = dRE < dXE;
+
+        ctx.save();
+        ctx.beginPath(); ctx.arc(px.x, px.y, dXE, 0, Math.PI * 2); ctx.clip();
+        ctx.beginPath(); ctx.arc(pe.x, pe.y, dXE, 0, Math.PI * 2);
+        ctx.fillStyle = hexAlpha(pruned ? t.error : t.success, 0.16);
+        ctx.fill(); ctx.restore();
+
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = hexAlpha(t.muted, 0.5); ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(px.x, px.y, dXE, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(pe.x, pe.y, dXE, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+
+        ctx.strokeStyle = t.primary; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(px.x, px.y); ctx.lineTo(pr.x, pr.y); ctx.stroke();
+
+        ctx.save(); if (pruned) ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = pruned ? t.error : t.success; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(px.x, px.y); ctx.lineTo(pe.x, pe.y); ctx.stroke(); ctx.restore();
+
+        ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = pruned ? t.warning : t.muted; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(pr.x, pr.y); ctx.lineTo(pe.x, pe.y); ctx.stroke(); ctx.restore();
+
+        const drawNode = (p, col, lbl, sub, drag) => {
+          if (drag) { ctx.beginPath(); ctx.arc(p.x, p.y, 14, 0, Math.PI * 2); ctx.fillStyle = hexAlpha(col, 0.18); ctx.fill(); }
+          ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, Math.PI * 2); ctx.fillStyle = col; ctx.fill();
+          ctx.strokeStyle = t.surface; ctx.lineWidth = 2; ctx.stroke();
+          ctx.font = '700 13px ui-monospace, monospace'; ctx.fillStyle = t.fg; ctx.textAlign = 'center';
+          ctx.fillText(lbl, p.x, p.y - 14);
+          ctx.font = '11px ui-sans-serif, system-ui, sans-serif'; ctx.fillStyle = t.muted;
+          ctx.fillText(sub, p.x, p.y + 22);
+        };
+        drawNode(px, t.fg, 'x', 'eklenen', false);
+        drawNode(pr, t.primary, 'r', 'seçili', true);
+        drawNode(pe, pruned ? t.error : t.success, 'e', 'aday', true);
+
+        const badge = pruned ? 'BUDANDI: d(r, e) < d(x, e)' : 'BAĞLANDI: d(x, e) < d(r, e)';
+        const col = pruned ? t.error : t.success;
+        ctx.font = '600 12px ui-monospace, monospace';
+        const bw = ctx.measureText(badge).width + 20;
+        ctx.fillStyle = hexAlpha(col, 0.14); ctx.strokeStyle = col; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.roundRect(W - bw - 14, 12, bw, 26, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = col; ctx.textAlign = 'center';
+        ctx.fillText(badge, W - bw / 2 - 14, 29);
+
+        document.getElementById('readout-left').textContent = pruned
+          ? 'r zaten x→e yönünde daha yakın — e yerine farklı yönden komşu aranır.'
+          : 'e, r’nin kapsamadığı yeni bir yönde — x ↔ e kenarı kurulur.';
+        document.getElementById('readout-right').textContent =
+          `d(x,e)=${(dXE / 100).toFixed(2)} vs d(r,e)=${(dRE / 100).toFixed(2)}`;
+      }
+
+      function render() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const W = Math.max(300, Math.floor(rect.width)), H = Math.max(240, Math.floor(rect.height));
+        if (canvas.width !== W * dpr || canvas.height !== H * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        const t = getTheme();
+        if (activeTab === 'search') drawSearch(W, H, t);
+        else if (activeTab === 'dist') drawDist(W, H, t);
+        else drawRng(W, H, t);
+      }
+
+      function stopPlay() {
+        if (playTimer) { clearInterval(playTimer); playTimer = null; }
+        document.getElementById('btn-play').textContent = 'Oynat';
+      }
+
+      function setTab(tab) {
+        stopPlay(); activeTab = tab;
+        ['search', 'dist', 'rng'].forEach(k => {
+          document.getElementById('tab-' + k).setAttribute('aria-selected', String(k === tab));
+          document.getElementById('ctrl-' + k).classList.toggle('hidden', k !== tab);
+        });
+        canvas.style.cursor = tab === 'dist' ? 'default' : 'pointer';
+        render();
+      }
+
+      document.getElementById('tab-search').addEventListener('click', () => setTab('search'));
+      document.getElementById('tab-dist').addEventListener('click', () => setTab('dist'));
+      document.getElementById('tab-rng').addEventListener('click', () => setTab('rng'));
+
+      document.getElementById('btn-play').addEventListener('click', () => {
+        if (playTimer) { stopPlay(); return; }
+        if (currentStep >= searchSteps.length - 1) currentStep = 0;
+        document.getElementById('btn-play').textContent = 'Duraklat';
+        render();
+        playTimer = setInterval(() => {
+          if (currentStep < searchSteps.length - 1) { currentStep++; render(); }
+          else stopPlay();
+        }, 620);
+      });
+      document.getElementById('btn-step').addEventListener('click', () => { stopPlay(); currentStep = (currentStep + 1) % searchSteps.length; render(); });
+      document.getElementById('btn-reset').addEventListener('click', () => { stopPlay(); currentStep = 0; render(); });
+      document.getElementById('sl-ef').addEventListener('input', e => {
+        stopPlay(); efSearch = Number(e.target.value);
+        document.getElementById('val-ef').textContent = String(efSearch);
+        runHNSWSearch(); render();
+      });
+      document.getElementById('sl-m').addEventListener('input', e => {
+        paramM = Number(e.target.value); document.getElementById('val-m').textContent = String(paramM); render();
+      });
+      document.getElementById('sl-n').addEventListener('input', e => {
+        paramLogN = Number(e.target.value);
+        document.getElementById('val-n').textContent = Math.round(Math.pow(10, paramLogN)).toLocaleString('tr-TR');
+        render();
+      });
+      document.getElementById('btn-rng-accept').addEventListener('click', () => {
+        rngState.r = { nx: 0.44, ny: 0.28 }; rngState.e = { nx: 0.54, ny: 0.76 }; render();
+      });
+      document.getElementById('btn-rng-prune').addEventListener('click', () => {
+        rngState.r = { nx: 0.50, ny: 0.46 }; rngState.e = { nx: 0.73, ny: 0.38 }; render();
+      });
+
+      const getCoords = ev => {
+        const rect = canvas.getBoundingClientRect();
+        return { x: ev.clientX - rect.left, y: ev.clientY - rect.top, W: rect.width, H: rect.height };
+      };
+      canvas.addEventListener('pointerdown', ev => {
+        const { x, y, W, H } = getCoords(ev);
+        if (activeTab === 'search') {
+          const hit = unprojLayer0(x, y, W, H);
+          if (hit) { stopPlay(); queryPt = hit; runHNSWSearch(); render(); }
+        } else if (activeTab === 'rng') {
+          const pr = getRngPx(rngState.r, W, H), pe = getRngPx(rngState.e, W, H);
+          if (Math.hypot(x - pe.x, y - pe.y) < 24) rngState.dragging = 'e';
+          else if (Math.hypot(x - pr.x, y - pr.y) < 24) rngState.dragging = 'r';
+          if (rngState.dragging) canvas.setPointerCapture(ev.pointerId);
+        }
+      });
+      canvas.addEventListener('pointermove', ev => {
+        if (activeTab !== 'rng' || !rngState.dragging) return;
+        const { x, y, W, H } = getCoords(ev);
+        rngState[rngState.dragging] = {
+          nx: Math.min(0.92, Math.max(0.08, x / W)),
+          ny: Math.min(0.88, Math.max(0.14, y / H)),
+        };
+        render();
+      });
+      canvas.addEventListener('pointerup', () => { rngState.dragging = null; });
+      canvas.addEventListener('pointercancel', () => { rngState.dragging = null; });
+
+      window.addEventListener('resize', render);
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
+      runHNSWSearch();
+      setTab('search');
+    })();
+  </script>
+</body>
+</html>
