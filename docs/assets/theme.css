@@ -42,8 +42,18 @@
   color-scheme: light dark;
 }
 
+/* Reflect manual <meta name="color-scheme"> override back into CSS color-scheme */
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+/* Fallback for browsers without light-dark() */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
     --bg: var(--bg-dark);
     --surface: var(--surface-dark);
     --subtle: var(--subtle-dark);
@@ -57,6 +67,21 @@
     --error: var(--error-dark);
     --accent2: var(--accent2-dark);
   }
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  --bg: var(--bg-dark);
+  --surface: var(--surface-dark);
+  --subtle: var(--subtle-dark);
+  --border: var(--border-dark);
+  --fg: var(--fg-dark);
+  --muted: var(--muted-dark);
+  --primary: var(--primary-dark);
+  --primary-fg: var(--primary-fg-dark);
+  --success: var(--success-dark);
+  --warning: var(--warning-dark);
+  --error: var(--error-dark);
+  --accent2: var(--accent2-dark);
 }
 
 @supports (color: light-dark(white, black)) {
