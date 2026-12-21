@@ -4,9 +4,15 @@ from __future__ import annotations
 
 import pytest
 
-from rag_patterns.core.schemas import Chunk, RetrievedChunk
-from rag_patterns.levels.level_02_hybrid.bm25 import BM25Index, tokenize
-from rag_patterns.levels.level_02_hybrid.fusion import reciprocal_rank_fusion
+from rag_patterns.core.embeddings import HashEmbeddingProvider
+from rag_patterns.core.llm import MockLLM
+from rag_patterns.core.schemas import Chunk, Document, RetrievedChunk
+from rag_patterns.levels.level_02_hybrid import (
+    BM25Index,
+    HybridRAGPipeline,
+    reciprocal_rank_fusion,
+    tokenize,
+)
 
 
 def _chunk(doc_id: str, idx: int, text: str) -> Chunk:
@@ -110,3 +116,28 @@ def test_rrf_weighted_preference() -> None:
     assert [r.chunk.doc_id for r in fused] == ["a", "b"]
     assert fused[0].score == pytest.approx(1.5 / 61, rel=1e-6)
     assert fused[1].score == pytest.approx(0.8 / 61, rel=1e-6)
+
+
+def test_hybrid_pipeline_end_to_end_offline() -> None:
+    docs = [
+        Document(
+            doc_id="headers",
+            title="Headers",
+            content=(
+                "# Header Params\n\n"
+                "Set convert_underscores=False to disable hyphen conversion."
+            ),
+        ),
+        Document(
+            doc_id="cors",
+            title="CORS",
+            content="# CORS\n\nConfigure CORSMiddleware with allow_origins.",
+        ),
+    ]
+    pipeline = HybridRAGPipeline(embedder=HashEmbeddingProvider(), llm=MockLLM())
+    assert pipeline.index(docs) == 2
+
+    resp = pipeline.query("What does convert_underscores=False do?", top_k=2)
+    assert resp.level == "02_hybrid_rrf"
+    assert resp.retrieved_chunks[0].chunk.doc_id == "headers"
+    assert "[MockLLM]" in resp.answer

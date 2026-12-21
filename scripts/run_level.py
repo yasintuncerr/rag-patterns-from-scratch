@@ -18,7 +18,9 @@ from rag_patterns.eval.runner import (
     load_golden_qa,
     save_report,
 )
+from rag_patterns.levels.base import BaseRAGPipeline
 from rag_patterns.levels.level_01_naive import NaiveRAGPipeline
+from rag_patterns.levels.level_02_hybrid import HybridRAGPipeline
 
 
 def main() -> None:
@@ -26,7 +28,7 @@ def main() -> None:
     root = Path(__file__).resolve().parent.parent
 
     parser = argparse.ArgumentParser(description="Run or evaluate a RAG level.")
-    parser.add_argument("--level", default="01", choices=["01"], help="RAG level to run")
+    parser.add_argument("--level", default="01", choices=["01", "02"], help="RAG level to run")
     parser.add_argument("--query", type=str, default=None, help="Ask a single ad-hoc question")
     parser.add_argument("--eval", action="store_true", help="Run Golden QA benchmark")
     parser.add_argument("--top-k", type=int, default=5, help="Number of chunks to retrieve")
@@ -64,11 +66,14 @@ def main() -> None:
         action="store_true",
         help="Score faithfulness & answer relevance with LLM-as-Judge during --eval",
     )
+    parser.add_argument("--rrf-k", type=int, default=60, help="RRF rank smoothing constant k")
+    parser.add_argument("--dense-weight", type=float, default=1.0, help="RRF dense list weight")
+    parser.add_argument("--bm25-weight", type=float, default=1.0, help="RRF BM25 list weight")
     parser.add_argument(
         "--output",
         type=Path,
-        default=root / "results" / "level_01_baseline.json",
-        help="Path to save JSON evaluation report",
+        default=None,
+        help="Path to save JSON evaluation report (defaults to results/level_<level>.json)",
     )
     args = parser.parse_args()
 
@@ -80,7 +85,22 @@ def main() -> None:
         chunk_overlap=args.chunk_overlap,
     )
 
-    pipeline = NaiveRAGPipeline(embedder=embedder, llm=llm, chunker=chunker)
+    pipeline: BaseRAGPipeline
+    if args.level == "01":
+        pipeline = NaiveRAGPipeline(embedder=embedder, llm=llm, chunker=chunker)
+        default_out = root / "results" / "level_01_baseline.json"
+    else:
+        pipeline = HybridRAGPipeline(
+            embedder=embedder,
+            llm=llm,
+            chunker=chunker,
+            rrf_k=args.rrf_k,
+            dense_weight=args.dense_weight,
+            bm25_weight=args.bm25_weight,
+        )
+        default_out = root / "results" / "level_02_hybrid.json"
+
+    output_path = args.output or default_out
     n_chunks = pipeline.index(docs)
     print(
         f"Indexed {len(docs)} documents -> {n_chunks} chunks "
@@ -117,10 +137,10 @@ def main() -> None:
             "num_documents": len(docs),
             "num_chunks": n_chunks,
         }
-        save_report(report, args.output)
+        save_report(report, output_path)
         print()
         print(format_markdown_report(report))
-        print(f"\nSaved full evaluation report to {args.output}")
+        print(f"\nSaved full evaluation report to {output_path}")
 
 
 if __name__ == "__main__":

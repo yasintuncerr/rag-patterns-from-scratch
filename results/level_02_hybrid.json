@@ -1,0 +1,1295 @@
+{
+  "summary": {
+    "level": "02_hybrid_rrf",
+    "top_k": 5,
+    "total_questions": 40,
+    "answerable_questions": 32,
+    "unanswerable_questions": 8,
+    "overall_retrieval": {
+      "recall@5": 0.9531,
+      "precision@5": 0.5234,
+      "hit_rate@5": 0.9688,
+      "mrr@5": 0.9531,
+      "ndcg@5": 0.9451
+    },
+    "by_category": {
+      "01_basic_semantic": {
+        "recall@5": 1.0,
+        "precision@5": 0.4583,
+        "hit_rate@5": 1.0,
+        "mrr@5": 0.9375,
+        "ndcg@5": 0.9539
+      },
+      "02_exact_term_code": {
+        "recall@5": 1.0,
+        "precision@5": 0.4688,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      },
+      "03_ambiguous_multi_part": {
+        "recall@5": 0.9375,
+        "precision@5": 0.6458,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.9516
+      },
+      "04_subtle_overlap": {
+        "recall@5": 0.875,
+        "precision@5": 0.5208,
+        "hit_rate@5": 0.875,
+        "mrr@5": 0.875,
+        "ndcg@5": 0.875
+      }
+    },
+    "avg_retrieval_ms": 9.63
+  },
+  "results": [
+    {
+      "id": "q01",
+      "category": "01_basic_semantic",
+      "target_level": "01_naive_rag",
+      "question": "What are the main advantages of using UploadFile over bytes with File() in FastAPI?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "tutorial__request-files"
+      ],
+      "retrieved_doc_ids": [
+        "tutorial__request-files",
+        "tutorial__request-files",
+        "tutorial__request-files",
+        "tutorial__request-files",
+        "tutorial__request-files"
+      ],
+      "top_scores": [
+        0.0328,
+        0.032,
+        0.0318,
+        0.0315,
+        0.0301
+      ],
+      "retrieval_ms": 14.18,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 1.0,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q02",
+      "category": "01_basic_semantic",
+      "target_level": "01_naive_rag",
+      "question": "How do you configure CORS in FastAPI and what restriction applies when allow_credentials is True?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "tutorial__cors"
+      ],
+      "retrieved_doc_ids": [
+        "tutorial__cors",
+        "tutorial__cors",
+        "tutorial__cors",
+        "tutorial__request-forms",
+        "advanced__behind-a-proxy"
+      ],
+      "top_scores": [
+        0.0325,
+        0.0308,
+        0.0164,
+        0.0161,
+        0.0159
+      ],
+      "retrieval_ms": 11.75,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.3333,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q03",
+      "category": "01_basic_semantic",
+      "target_level": "01_naive_rag",
+      "question": "When should you use FastAPI BackgroundTasks versus a separate tool like Celery?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "tutorial__background-tasks"
+      ],
+      "retrieved_doc_ids": [
+        "tutorial__background-tasks",
+        "tutorial__background-tasks",
+        "tutorial__background-tasks",
+        "tutorial__background-tasks",
+        "deployment__concepts"
+      ],
+      "top_scores": [
+        0.0328,
+        0.032,
+        0.0315,
+        0.031,
+        0.029
+      ],
+      "retrieval_ms": 11.22,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.5,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q04",
+      "category": "01_basic_semantic",
+      "target_level": "01_naive_rag",
+      "question": "How do you write automated tests for a FastAPI application using TestClient?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "tutorial__testing"
+      ],
+      "retrieved_doc_ids": [
+        "tutorial__testing",
+        "tutorial__testing",
+        "tutorial__testing",
+        "tutorial__testing",
+        "tutorial__first-steps"
+      ],
+      "top_scores": [
+        0.0323,
+        0.0323,
+        0.0312,
+        0.0288,
+        0.0253
+      ],
+      "retrieval_ms": 9.41,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.5,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q05",
+      "category": "01_basic_semantic",
+      "target_level": "01_naive_rag",
+      "question": "How do you split a larger FastAPI application across multiple files and modules?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "tutorial__bigger-applications"
+      ],
+      "retrieved_doc_ids": [
+        "tutorial__dependencies__dependencies-in-path-operation-decorators",
+        "tutorial__bigger-applications",
+        "tutorial__testing",
+        "tutorial__dependencies__global-dependencies",
+        "tutorial__bigger-applications"
+      ],
+      "top_scores": [
+        0.0323,
+        0.032,
+        0.032,
+        0.0298,
+        0.0156
+      ],
+      "retrieval_ms": 9.22,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.25,
+        "hit_rate@5": 1.0,
+        "mrr@5": 0.5,
+        "ndcg@5": 0.6309
+      }
+    },
+    {
+      "id": "q06",
+      "category": "01_basic_semantic",
+      "target_level": "01_naive_rag",
+      "question": "What does the response_model parameter do in a FastAPI path operation?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "tutorial__response-model"
+      ],
+      "retrieved_doc_ids": [
+        "tutorial__response-model",
+        "tutorial__response-model",
+        "tutorial__response-model",
+        "advanced__custom-response",
+        "tutorial__sql-databases"
+      ],
+      "top_scores": [
+        0.0325,
+        0.032,
+        0.0278,
+        0.0269,
+        0.0269
+      ],
+      "retrieval_ms": 9.26,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.3333,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q07",
+      "category": "01_basic_semantic",
+      "target_level": "01_naive_rag",
+      "question": "How does FastAPI execute standard def path operations differently from async def path operations?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "async"
+      ],
+      "retrieved_doc_ids": [
+        "async",
+        "tutorial__dependencies__index",
+        "async",
+        "async",
+        "async"
+      ],
+      "top_scores": [
+        0.0325,
+        0.0325,
+        0.0308,
+        0.0306,
+        0.0301
+      ],
+      "retrieval_ms": 8.83,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.5,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q08",
+      "category": "01_basic_semantic",
+      "target_level": "01_naive_rag",
+      "question": "What is the recommended way to run application startup and shutdown logic in FastAPI?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "advanced__lifespan"
+      ],
+      "retrieved_doc_ids": [
+        "advanced__lifespan",
+        "advanced__lifespan",
+        "deployment__concepts",
+        "tutorial__dependencies__dependencies-with-yield",
+        "tutorial__first-steps"
+      ],
+      "top_scores": [
+        0.0323,
+        0.0313,
+        0.0307,
+        0.0293,
+        0.0284
+      ],
+      "retrieval_ms": 9.1,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.25,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q09",
+      "category": "02_exact_term_code",
+      "target_level": "02_hybrid_search",
+      "question": "What does convert_underscores=False do on a Header parameter in FastAPI?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "tutorial__header-params"
+      ],
+      "retrieved_doc_ids": [
+        "tutorial__header-params",
+        "tutorial__header-params",
+        "tutorial__query-params",
+        "tutorial__header-params",
+        "tutorial__path-params"
+      ],
+      "top_scores": [
+        0.0325,
+        0.0323,
+        0.031,
+        0.0302,
+        0.0159
+      ],
+      "retrieval_ms": 8.79,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.3333,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q10",
+      "category": "02_exact_term_code",
+      "target_level": "02_hybrid_search",
+      "question": "Why is check_same_thread=False passed in connect_args when using SQLite with SQLModel in FastAPI?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "tutorial__sql-databases"
+      ],
+      "retrieved_doc_ids": [
+        "tutorial__sql-databases",
+        "tutorial__sql-databases",
+        "tutorial__sql-databases",
+        "tutorial__dependencies__classes-as-dependencies",
+        "tutorial__query-params"
+      ],
+      "top_scores": [
+        0.0328,
+        0.032,
+        0.0296,
+        0.0267,
+        0.0266
+      ],
+      "retrieval_ms": 9.32,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.3333,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q11",
+      "category": "02_exact_term_code",
+      "target_level": "02_hybrid_search",
+      "question": "What does use_cache=False do when declaring a sub-dependency in FastAPI?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "tutorial__dependencies__sub-dependencies"
+      ],
+      "retrieved_doc_ids": [
+        "tutorial__dependencies__sub-dependencies",
+        "tutorial__dependencies__sub-dependencies",
+        "advanced__lifespan",
+        "tutorial__dependencies__sub-dependencies",
+        "tutorial__dependencies__dependencies-with-yield"
+      ],
+      "top_scores": [
+        0.0328,
+        0.0323,
+        0.0292,
+        0.0292,
+        0.0288
+      ],
+      "retrieval_ms": 8.82,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.3333,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q12",
+      "category": "02_exact_term_code",
+      "target_level": "02_hybrid_search",
+      "question": "What does response_model_exclude_unset=True do when returning a Pydantic model from a FastAPI route?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "tutorial__response-model"
+      ],
+      "retrieved_doc_ids": [
+        "tutorial__response-model",
+        "tutorial__response-model",
+        "tutorial__response-model",
+        "tutorial__response-model",
+        "advanced__response-directly"
+      ],
+      "top_scores": [
+        0.0323,
+        0.031,
+        0.0309,
+        0.0295,
+        0.0284
+      ],
+      "retrieval_ms": 9.07,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.5,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q13",
+      "category": "02_exact_term_code",
+      "target_level": "02_hybrid_search",
+      "question": "How is app.dependency_overrides used when writing tests in FastAPI?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "advanced__testing-dependencies"
+      ],
+      "retrieved_doc_ids": [
+        "advanced__testing-dependencies",
+        "advanced__testing-dependencies",
+        "advanced__testing-dependencies",
+        "tutorial__bigger-applications",
+        "advanced__testing-dependencies"
+      ],
+      "top_scores": [
+        0.0328,
+        0.0323,
+        0.0308,
+        0.0257,
+        0.0159
+      ],
+      "retrieval_ms": 9.52,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.5,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q14",
+      "category": "02_exact_term_code",
+      "target_level": "02_hybrid_search",
+      "question": "What is the effect of passing embed=True to Body() in a FastAPI path operation?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "tutorial__body-multiple-params"
+      ],
+      "retrieved_doc_ids": [
+        "tutorial__body-multiple-params",
+        "tutorial__body-multiple-params",
+        "async",
+        "tutorial__dependencies__index",
+        "tutorial__body"
+      ],
+      "top_scores": [
+        0.0328,
+        0.0323,
+        0.0298,
+        0.0297,
+        0.0291
+      ],
+      "retrieval_ms": 9.73,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.25,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q15",
+      "category": "02_exact_term_code",
+      "target_level": "02_hybrid_search",
+      "question": "Why does the FastAPI settings guide combine @lru_cache with BaseSettings from pydantic-settings?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "advanced__settings"
+      ],
+      "retrieved_doc_ids": [
+        "advanced__settings",
+        "advanced__settings",
+        "advanced__settings",
+        "advanced__settings",
+        "advanced__settings"
+      ],
+      "top_scores": [
+        0.0325,
+        0.0325,
+        0.0315,
+        0.031,
+        0.0295
+      ],
+      "retrieval_ms": 9.54,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 1.0,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q16",
+      "category": "02_exact_term_code",
+      "target_level": "02_hybrid_search",
+      "question": "Why would you use jsonable_encoder when returning a custom Response directly in FastAPI?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "advanced__response-directly"
+      ],
+      "retrieved_doc_ids": [
+        "advanced__response-directly",
+        "advanced__custom-response",
+        "advanced__response-directly",
+        "advanced__response-directly",
+        "advanced__response-directly"
+      ],
+      "top_scores": [
+        0.0323,
+        0.0315,
+        0.0315,
+        0.0309,
+        0.0306
+      ],
+      "retrieval_ms": 9.92,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.5,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q17",
+      "category": "03_ambiguous_multi_part",
+      "target_level": "03_query_engineering",
+      "question": "My OpenAPI docs URLs and HTTPS redirects break when my FastAPI service sits behind Nginx or Traefik stripping a URL prefix. How do I fix this?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "advanced__behind-a-proxy"
+      ],
+      "retrieved_doc_ids": [
+        "advanced__behind-a-proxy",
+        "advanced__behind-a-proxy",
+        "advanced__behind-a-proxy",
+        "advanced__behind-a-proxy",
+        "advanced__behind-a-proxy"
+      ],
+      "top_scores": [
+        0.032,
+        0.032,
+        0.0315,
+        0.031,
+        0.0299
+      ],
+      "retrieval_ms": 10.9,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 1.0,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q18",
+      "category": "03_ambiguous_multi_part",
+      "target_level": "03_query_engineering",
+      "question": "How do I guarantee that a database session or resource opened for an HTTP request is always cleaned up after the response is sent, even if an exception occurs?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "tutorial__dependencies__dependencies-with-yield"
+      ],
+      "retrieved_doc_ids": [
+        "tutorial__dependencies__dependencies-with-yield",
+        "tutorial__dependencies__dependencies-with-yield",
+        "tutorial__dependencies__dependencies-with-yield",
+        "tutorial__dependencies__dependencies-with-yield",
+        "tutorial__dependencies__dependencies-with-yield"
+      ],
+      "top_scores": [
+        0.0323,
+        0.0323,
+        0.0307,
+        0.0288,
+        0.0282
+      ],
+      "retrieval_ms": 9.78,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 1.0,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q19",
+      "category": "03_ambiguous_multi_part",
+      "target_level": "03_query_engineering",
+      "question": "When deploying FastAPI in production with containers, should I use multiple Uvicorn workers inside one container or replicate single-process containers in Kubernetes?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "deployment__docker",
+        "deployment__server-workers"
+      ],
+      "retrieved_doc_ids": [
+        "deployment__server-workers",
+        "deployment__server-workers",
+        "deployment__server-workers",
+        "deployment__docker",
+        "deployment__concepts"
+      ],
+      "top_scores": [
+        0.0328,
+        0.0313,
+        0.0306,
+        0.0306,
+        0.0302
+      ],
+      "retrieval_ms": 10.25,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.6667,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q20",
+      "category": "03_ambiguous_multi_part",
+      "target_level": "03_query_engineering",
+      "question": "I want to measure the execution duration of every HTTP request and attach a custom timing header to every outgoing response automatically. How should I build this?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "tutorial__middleware"
+      ],
+      "retrieved_doc_ids": [
+        "tutorial__middleware",
+        "tutorial__cors",
+        "tutorial__middleware",
+        "tutorial__middleware",
+        "async"
+      ],
+      "top_scores": [
+        0.0296,
+        0.0292,
+        0.029,
+        0.0274,
+        0.027
+      ],
+      "retrieval_ms": 9.85,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.3333,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q21",
+      "category": "03_ambiguous_multi_part",
+      "target_level": "03_query_engineering",
+      "question": "A client sends malformed input data and I want to customize the default validation failure payload returned by FastAPI. Which exception handler should I override?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "tutorial__handling-errors"
+      ],
+      "retrieved_doc_ids": [
+        "tutorial__handling-errors",
+        "tutorial__handling-errors",
+        "tutorial__handling-errors",
+        "tutorial__dependencies__dependencies-with-yield",
+        "tutorial__response-model"
+      ],
+      "top_scores": [
+        0.0328,
+        0.032,
+        0.0315,
+        0.0303,
+        0.0299
+      ],
+      "retrieval_ms": 9.58,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.3333,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q22",
+      "category": "03_ambiguous_multi_part",
+      "target_level": "03_query_engineering",
+      "question": "My JavaScript frontend running on localhost:3000 gets blocked by the browser when calling my API on localhost:8000. How do I safely allow it?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "tutorial__cors"
+      ],
+      "retrieved_doc_ids": [
+        "tutorial__cors",
+        "advanced__behind-a-proxy",
+        "advanced__behind-a-proxy",
+        "advanced__behind-a-proxy",
+        "deployment__concepts"
+      ],
+      "top_scores": [
+        0.0328,
+        0.032,
+        0.0306,
+        0.0294,
+        0.0274
+      ],
+      "retrieval_ms": 9.47,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.3333,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q23",
+      "category": "03_ambiguous_multi_part",
+      "target_level": "03_query_engineering",
+      "question": "How can I avoid re-reading configuration from .env on every API request while still cleanly swapping settings during automated tests?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "advanced__settings",
+        "advanced__testing-dependencies"
+      ],
+      "retrieved_doc_ids": [
+        "advanced__settings",
+        "advanced__settings",
+        "advanced__settings",
+        "advanced__settings",
+        "advanced__settings"
+      ],
+      "top_scores": [
+        0.0325,
+        0.032,
+        0.0315,
+        0.0304,
+        0.03
+      ],
+      "retrieval_ms": 9.08,
+      "metrics": {
+        "recall@5": 0.5,
+        "precision@5": 1.0,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 0.6131
+      }
+    },
+    {
+      "id": "q24",
+      "category": "03_ambiguous_multi_part",
+      "target_level": "03_query_engineering",
+      "question": "Why can calling a slow blocking library inside an async def endpoint stall concurrent traffic, and what should I do instead?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "async"
+      ],
+      "retrieved_doc_ids": [
+        "async",
+        "async",
+        "tutorial__dependencies__index",
+        "async",
+        "async"
+      ],
+      "top_scores": [
+        0.0323,
+        0.0311,
+        0.031,
+        0.0309,
+        0.0308
+      ],
+      "retrieval_ms": 9.17,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.5,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q25",
+      "category": "04_subtle_overlap",
+      "target_level": "04_two_stage_reranking",
+      "question": "How do you run dependencies on a specific endpoint when you do not need their return values in the path operation function?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "tutorial__dependencies__dependencies-in-path-operation-decorators"
+      ],
+      "retrieved_doc_ids": [
+        "tutorial__dependencies__dependencies-in-path-operation-decorators",
+        "tutorial__dependencies__dependencies-in-path-operation-decorators",
+        "tutorial__dependencies__dependencies-in-path-operation-decorators",
+        "tutorial__dependencies__index",
+        "tutorial__first-steps"
+      ],
+      "top_scores": [
+        0.0315,
+        0.0315,
+        0.0309,
+        0.029,
+        0.0274
+      ],
+      "retrieval_ms": 9.73,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.3333,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q26",
+      "category": "04_subtle_overlap",
+      "target_level": "04_two_stage_reranking",
+      "question": "How do you attach a dependency so it runs automatically for every path operation in the entire FastAPI app?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "tutorial__dependencies__global-dependencies"
+      ],
+      "retrieved_doc_ids": [
+        "tutorial__dependencies__index",
+        "tutorial__dependencies__dependencies-in-path-operation-decorators",
+        "advanced__lifespan",
+        "tutorial__background-tasks",
+        "tutorial__middleware"
+      ],
+      "top_scores": [
+        0.032,
+        0.0292,
+        0.0288,
+        0.0164,
+        0.0161
+      ],
+      "retrieval_ms": 9.54,
+      "metrics": {
+        "recall@5": 0.0,
+        "precision@5": 0.0,
+        "hit_rate@5": 0.0,
+        "mrr@5": 0.0,
+        "ndcg@5": 0.0
+      }
+    },
+    {
+      "id": "q27",
+      "category": "04_subtle_overlap",
+      "target_level": "04_two_stage_reranking",
+      "question": "What is the shortcut syntax in FastAPI when declaring a class as a dependency?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "tutorial__dependencies__classes-as-dependencies"
+      ],
+      "retrieved_doc_ids": [
+        "tutorial__dependencies__classes-as-dependencies",
+        "tutorial__dependencies__index",
+        "tutorial__dependencies__classes-as-dependencies",
+        "tutorial__dependencies__classes-as-dependencies",
+        "tutorial__dependencies__classes-as-dependencies"
+      ],
+      "top_scores": [
+        0.0311,
+        0.0306,
+        0.0296,
+        0.0295,
+        0.0289
+      ],
+      "retrieval_ms": 9.19,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.5,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q28",
+      "category": "04_subtle_overlap",
+      "target_level": "04_two_stage_reranking",
+      "question": "What is the difference between returning a Response directly versus setting response_class like ORJSONResponse or StreamingResponse?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "advanced__custom-response",
+        "advanced__response-directly"
+      ],
+      "retrieved_doc_ids": [
+        "advanced__custom-response",
+        "advanced__custom-response",
+        "advanced__response-directly",
+        "advanced__custom-response",
+        "advanced__custom-response"
+      ],
+      "top_scores": [
+        0.032,
+        0.0304,
+        0.0302,
+        0.0301,
+        0.03
+      ],
+      "retrieval_ms": 9.35,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 1.0,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q29",
+      "category": "04_subtle_overlap",
+      "target_level": "04_two_stage_reranking",
+      "question": "How do you declare additional HTTP status code responses such as 404 or 409 in OpenAPI documentation alongside the primary response?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "advanced__additional-responses"
+      ],
+      "retrieved_doc_ids": [
+        "advanced__additional-responses",
+        "advanced__additional-responses",
+        "advanced__additional-responses",
+        "tutorial__response-status-code",
+        "advanced__additional-responses"
+      ],
+      "top_scores": [
+        0.0325,
+        0.0323,
+        0.032,
+        0.0308,
+        0.0299
+      ],
+      "retrieval_ms": 9.37,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.5,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q30",
+      "category": "04_subtle_overlap",
+      "target_level": "04_two_stage_reranking",
+      "question": "In FastAPI OAuth2 password flow, what is the difference between OAuth2PasswordBearer and OAuth2PasswordRequestForm?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "tutorial__security__first-steps",
+        "tutorial__security__simple-oauth2"
+      ],
+      "retrieved_doc_ids": [
+        "tutorial__security__simple-oauth2",
+        "tutorial__security__first-steps",
+        "tutorial__security__first-steps",
+        "tutorial__security__simple-oauth2",
+        "tutorial__security__simple-oauth2"
+      ],
+      "top_scores": [
+        0.0325,
+        0.0318,
+        0.0317,
+        0.0315,
+        0.0308
+      ],
+      "retrieval_ms": 9.29,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 1.0,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q31",
+      "category": "04_subtle_overlap",
+      "target_level": "04_two_stage_reranking",
+      "question": "Why does FastAPI recommend using Annotated with Query() instead of passing Query() as the parameter's default value?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "tutorial__query-params-str-validations"
+      ],
+      "retrieved_doc_ids": [
+        "tutorial__query-params-str-validations",
+        "tutorial__query-params-str-validations",
+        "tutorial__query-params-str-validations",
+        "tutorial__path-params-numeric-validations",
+        "tutorial__path-params-numeric-validations"
+      ],
+      "top_scores": [
+        0.0328,
+        0.0323,
+        0.031,
+        0.0301,
+        0.0299
+      ],
+      "retrieval_ms": 9.25,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.5,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q32",
+      "category": "04_subtle_overlap",
+      "target_level": "04_two_stage_reranking",
+      "question": "How do numeric constraints like ge and le work on FastAPI path parameters?",
+      "unanswerable": false,
+      "relevant_doc_ids": [
+        "tutorial__path-params-numeric-validations"
+      ],
+      "retrieved_doc_ids": [
+        "tutorial__path-params-numeric-validations",
+        "tutorial__path-params-numeric-validations",
+        "tutorial__path-params",
+        "tutorial__dependencies__index",
+        "tutorial__dependencies__index"
+      ],
+      "top_scores": [
+        0.032,
+        0.0308,
+        0.0297,
+        0.0296,
+        0.0263
+      ],
+      "retrieval_ms": 9.72,
+      "metrics": {
+        "recall@5": 1.0,
+        "precision@5": 0.3333,
+        "hit_rate@5": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      }
+    },
+    {
+      "id": "q33",
+      "category": "05_unanswerable_trap",
+      "target_level": "05_corrective_self_rag",
+      "question": "How do you configure FastAPI's built-in GraphQL Federation router with Apollo subgraphs?",
+      "unanswerable": true,
+      "relevant_doc_ids": [],
+      "retrieved_doc_ids": [
+        "tutorial__bigger-applications",
+        "tutorial__bigger-applications",
+        "tutorial__bigger-applications",
+        "advanced__behind-a-proxy",
+        "tutorial__bigger-applications"
+      ],
+      "top_scores": [
+        0.0312,
+        0.031,
+        0.0296,
+        0.0296,
+        0.0293
+      ],
+      "retrieval_ms": 9.63,
+      "metrics": {
+        "max_similarity": 0.0312
+      }
+    },
+    {
+      "id": "q34",
+      "category": "05_unanswerable_trap",
+      "target_level": "05_corrective_self_rag",
+      "question": "What is the cron expression syntax supported by FastAPI's native @app.cron_scheduler decorator?",
+      "unanswerable": true,
+      "relevant_doc_ids": [],
+      "retrieved_doc_ids": [
+        "tutorial__first-steps",
+        "tutorial__dependencies__index",
+        "tutorial__bigger-applications",
+        "tutorial__first-steps",
+        "tutorial__dependencies__dependencies-with-yield"
+      ],
+      "top_scores": [
+        0.0315,
+        0.0276,
+        0.0275,
+        0.0164,
+        0.0161
+      ],
+      "retrieval_ms": 9.32,
+      "metrics": {
+        "max_similarity": 0.0315
+      }
+    },
+    {
+      "id": "q35",
+      "category": "05_unanswerable_trap",
+      "target_level": "05_corrective_self_rag",
+      "question": "How do you configure automatic Redis Cluster sharding using FastAPI(redis_shards=8)?",
+      "unanswerable": true,
+      "relevant_doc_ids": [],
+      "retrieved_doc_ids": [
+        "advanced__behind-a-proxy",
+        "tutorial__bigger-applications",
+        "deployment__docker",
+        "tutorial__first-steps",
+        "deployment__docker"
+      ],
+      "top_scores": [
+        0.0315,
+        0.0298,
+        0.0164,
+        0.0164,
+        0.0161
+      ],
+      "retrieval_ms": 9.15,
+      "metrics": {
+        "max_similarity": 0.0315
+      }
+    },
+    {
+      "id": "q36",
+      "category": "05_unanswerable_trap",
+      "target_level": "05_corrective_self_rag",
+      "question": "How does FastAPI's built-in gRPC protobuf compiler generate .proto stubs automatically on server startup?",
+      "unanswerable": true,
+      "relevant_doc_ids": [],
+      "retrieved_doc_ids": [
+        "deployment__concepts",
+        "deployment__docker",
+        "advanced__behind-a-proxy",
+        "tutorial__first-steps",
+        "advanced__behind-a-proxy"
+      ],
+      "top_scores": [
+        0.0323,
+        0.0299,
+        0.0274,
+        0.0164,
+        0.0161
+      ],
+      "retrieval_ms": 9.25,
+      "metrics": {
+        "max_similarity": 0.0323
+      }
+    },
+    {
+      "id": "q37",
+      "category": "05_unanswerable_trap",
+      "target_level": "05_corrective_self_rag",
+      "question": "How do you configure automatic multi-tenant PostgreSQL schema routing using FastAPI's TenantSchemaMiddleware?",
+      "unanswerable": true,
+      "relevant_doc_ids": [],
+      "retrieved_doc_ids": [
+        "advanced__behind-a-proxy",
+        "advanced__behind-a-proxy",
+        "tutorial__first-steps",
+        "tutorial__bigger-applications",
+        "tutorial__bigger-applications"
+      ],
+      "top_scores": [
+        0.0325,
+        0.0317,
+        0.0303,
+        0.0285,
+        0.0164
+      ],
+      "retrieval_ms": 9.15,
+      "metrics": {
+        "max_similarity": 0.0325
+      }
+    },
+    {
+      "id": "q38",
+      "category": "05_unanswerable_trap",
+      "target_level": "05_corrective_self_rag",
+      "question": "What default X-RateLimit-Remaining headers are emitted by FastAPI's built-in RateLimitMiddleware?",
+      "unanswerable": true,
+      "relevant_doc_ids": [],
+      "retrieved_doc_ids": [
+        "advanced__behind-a-proxy",
+        "tutorial__cors",
+        "advanced__behind-a-proxy",
+        "advanced__behind-a-proxy",
+        "tutorial__bigger-applications"
+      ],
+      "top_scores": [
+        0.032,
+        0.0308,
+        0.0272,
+        0.0164,
+        0.0164
+      ],
+      "retrieval_ms": 9.21,
+      "metrics": {
+        "max_similarity": 0.032
+      }
+    },
+    {
+      "id": "q39",
+      "category": "05_unanswerable_trap",
+      "target_level": "05_corrective_self_rag",
+      "question": "How do you attach an OpenTelemetry Jaeger exporter using FastAPI's app.add_tracer() method?",
+      "unanswerable": true,
+      "relevant_doc_ids": [],
+      "retrieved_doc_ids": [
+        "tutorial__first-steps",
+        "tutorial__bigger-applications",
+        "advanced__lifespan",
+        "tutorial__first-steps",
+        "advanced__websockets"
+      ],
+      "top_scores": [
+        0.0318,
+        0.031,
+        0.0164,
+        0.0164,
+        0.0161
+      ],
+      "retrieval_ms": 9.08,
+      "metrics": {
+        "max_similarity": 0.0318
+      }
+    },
+    {
+      "id": "q40",
+      "category": "05_unanswerable_trap",
+      "target_level": "05_corrective_self_rag",
+      "question": "What is the maximum message payload size allowed by FastAPI's KafkaConsumerRouter class?",
+      "unanswerable": true,
+      "relevant_doc_ids": [],
+      "retrieved_doc_ids": [
+        "tutorial__query-params-str-validations",
+        "advanced__custom-response",
+        "tutorial__handling-errors",
+        "advanced__behind-a-proxy",
+        "advanced__custom-response"
+      ],
+      "top_scores": [
+        0.0267,
+        0.0164,
+        0.0164,
+        0.0161,
+        0.0161
+      ],
+      "retrieval_ms": 9.1,
+      "metrics": {
+        "max_similarity": 0.0267
+      }
+    }
+  ],
+  "config": {
+    "embedding_provider": "sentence-transformers",
+    "embedding_model": "BAAI/bge-small-en-v1.5",
+    "llm_provider": "mock",
+    "llm_model": "mock-extractive-v1",
+    "chunk_size": 1000,
+    "chunk_overlap": 150,
+    "num_documents": 43,
+    "num_chunks": 527
+  }
+}
