@@ -4,8 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
+  <script>try{const s=localStorage.getItem('rag-color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}</script>
   <title>NumPy Cosine Similarity &amp; argpartition Visualizer</title>
   <link rel="stylesheet" href="../assets/theme.css" />
+  <script src="../assets/theme-toggle.js" defer></script>
   <style>
     .mat-row {
       display: flex;
@@ -72,6 +74,7 @@
       <div class="topbar-links">
         <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/01-naive-rag-cosine.md">Theory Note (.md)</a>
         <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/src/rag_patterns/core/vector_store.py">Source (vector_store.py)</a>
+        <button id="theme-toggle" type="button" class="btn small">☾ Dark</button>
       </div>
     </nav>
 

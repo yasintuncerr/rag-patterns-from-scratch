@@ -40,11 +40,19 @@
     window.dispatchEvent(new Event('rag-themechange'));
   }
 
-  function applyStored() {
+  function applyScheme(scheme) {
     const meta = getMeta();
-    if (meta) {
-      meta.content = getStored() || 'light dark';
+    if (scheme === 'light' || scheme === 'dark') {
+      if (meta) meta.content = scheme;
+      document.documentElement.dataset.theme = scheme;
+    } else {
+      if (meta) meta.content = 'light dark';
+      delete document.documentElement.dataset.theme;
     }
+  }
+
+  function applyStored() {
+    applyScheme(getStored());
     notify();
   }
 
@@ -96,8 +104,8 @@
       } catch {
         // Storage blocked; still update meta in memory
       }
-      const meta = getMeta();
-      if (meta) meta.content = target === system ? 'light dark' : target;
+      const nextOverride = target === system ? null : target;
+      applyScheme(nextOverride);
       notify();
     });
   }
@@ -107,6 +115,7 @@
     if (ev.key === STORAGE_KEY) applyStored();
   });
 
+  applyScheme(getStored());
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initToggle);
   } else {

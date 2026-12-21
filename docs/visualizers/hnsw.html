@@ -4,8 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
+  <script>try{const s=localStorage.getItem('rag-color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}</script>
   <title>HNSW &amp; ANN Multi-Layer Graph Visualizer</title>
   <link rel="stylesheet" href="../assets/theme.css" />
+  <script src="../assets/theme-toggle.js"></script>
   <style>
     .hidden { display: none !important; }
     .ctrl-bar {
@@ -25,6 +27,7 @@
       <a href="../index.html">← Interactive Lab Home</a>
       <div class="topbar-links">
         <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/bonus-hnsw-ann.md">Theory Note (.md)</a>
+        <button id="theme-toggle" type="button" class="btn small">☾ Dark</button>
       </div>
     </nav>
 
@@ -112,30 +115,8 @@
       const ctx = canvas.getContext('2d');
       let activeTab = 'search';
 
-      function getTheme() {
-        const cs = getComputedStyle(document.documentElement);
-        const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        return {
-          isDark,
-          fg: cs.getPropertyValue('--fg').trim(),
-          muted: cs.getPropertyValue('--muted').trim(),
-          border: cs.getPropertyValue('--border').trim(),
-          surface: cs.getPropertyValue('--surface').trim(),
-          primary: cs.getPropertyValue('--primary').trim(),
-          accent2: cs.getPropertyValue('--accent2').trim(),
-          success: cs.getPropertyValue('--success').trim(),
-          warning: cs.getPropertyValue('--warning').trim(),
-          error: cs.getPropertyValue('--error').trim(),
-        };
-      }
-
-      function hexAlpha(col, a) {
-        if (!col.startsWith('#')) return col;
-        let h = col.slice(1);
-        if (h.length === 3) h = h.split('').map(x => x + x).join('');
-        const n = parseInt(h, 16);
-        return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
-      }
+      const getTheme = () => window.getVisualizerTheme();
+      const hexAlpha = (col, a) => window.hexAlpha(col, a);
 
       function mulberry32(a) {
         return function () {
@@ -631,7 +612,7 @@
       canvas.addEventListener('pointercancel', () => { rngState.dragging = null; });
 
       window.addEventListener('resize', render);
-      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
+      window.addEventListener('rag-themechange', render);
       runHNSWSearch();
       setTab('search');
     })();

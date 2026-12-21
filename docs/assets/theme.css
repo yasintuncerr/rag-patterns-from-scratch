@@ -42,18 +42,44 @@
   color-scheme: light dark;
 }
 
-/* Reflect manual <meta name="color-scheme"> override back into CSS color-scheme */
-:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+/* Reflect manual override via both <meta name="color-scheme"> and [data-theme] */
+:root:has(> head > meta[name="color-scheme"][content="dark"]),
+:root[data-theme="dark"] {
   color-scheme: dark;
+  --bg: var(--bg-dark);
+  --surface: var(--surface-dark);
+  --subtle: var(--subtle-dark);
+  --border: var(--border-dark);
+  --fg: var(--fg-dark);
+  --muted: var(--muted-dark);
+  --primary: var(--primary-dark);
+  --primary-fg: var(--primary-fg-dark);
+  --success: var(--success-dark);
+  --warning: var(--warning-dark);
+  --error: var(--error-dark);
+  --accent2: var(--accent2-dark);
 }
 
-:root:has(> head > meta[name="color-scheme"][content="light"]) {
+:root:has(> head > meta[name="color-scheme"][content="light"]),
+:root[data-theme="light"] {
   color-scheme: light;
+  --bg: var(--bg-light);
+  --surface: var(--surface-light);
+  --subtle: var(--subtle-light);
+  --border: var(--border-light);
+  --fg: var(--fg-light);
+  --muted: var(--muted-light);
+  --primary: var(--primary-light);
+  --primary-fg: var(--primary-fg-light);
+  --success: var(--success-light);
+  --warning: var(--warning-light);
+  --error: var(--error-light);
+  --accent2: var(--accent2-light);
 }
 
-/* Fallback for browsers without light-dark() */
+/* Fallback for browsers without light-dark() when following OS preference */
 @media (prefers-color-scheme: dark) {
-  :root:not(:has(> head > meta[name="color-scheme"][content="light"])) {
+  :root:not([data-theme="light"]):not(:has(> head > meta[name="color-scheme"][content="light"])) {
     --bg: var(--bg-dark);
     --surface: var(--surface-dark);
     --subtle: var(--subtle-dark);
@@ -69,23 +95,8 @@
   }
 }
 
-:root:has(> head > meta[name="color-scheme"][content="dark"]) {
-  --bg: var(--bg-dark);
-  --surface: var(--surface-dark);
-  --subtle: var(--subtle-dark);
-  --border: var(--border-dark);
-  --fg: var(--fg-dark);
-  --muted: var(--muted-dark);
-  --primary: var(--primary-dark);
-  --primary-fg: var(--primary-fg-dark);
-  --success: var(--success-dark);
-  --warning: var(--warning-dark);
-  --error: var(--error-dark);
-  --accent2: var(--accent2-dark);
-}
-
 @supports (color: light-dark(white, black)) {
-  :root {
+  :root:not([data-theme]) {
     --bg: light-dark(var(--bg-light), var(--bg-dark));
     --surface: light-dark(var(--surface-light), var(--surface-dark));
     --subtle: light-dark(var(--subtle-light), var(--subtle-dark));

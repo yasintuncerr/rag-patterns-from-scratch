@@ -4,8 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
+  <script>try{const s=localStorage.getItem('rag-color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}</script>
   <title>BM25 Saturation Curve &amp; RRF Fusion Visualizer</title>
   <link rel="stylesheet" href="../assets/theme.css" />
+  <script src="../assets/theme-toggle.js"></script>
   <style>
     .hidden { display: none !important; }
     .rrf-bar-track {
@@ -26,6 +28,7 @@
       <div class="topbar-links">
         <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/02-hybrid-bm25-rrf.md">Theory Note (.md)</a>
         <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/src/rag_patterns/levels/level_02_hybrid/bm25.py">Source (bm25.py)</a>
+        <button id="theme-toggle" type="button" class="btn small">☾ Dark</button>
       </div>
     </nav>
 
@@ -139,15 +142,7 @@
       ];
 
       function getColors() {
-        const cs = getComputedStyle(document.documentElement);
-        return {
-          fg: cs.getPropertyValue('--fg').trim(),
-          muted: cs.getPropertyValue('--muted').trim(),
-          border: cs.getPropertyValue('--border').trim(),
-          primary: cs.getPropertyValue('--primary').trim(),
-          success: cs.getPropertyValue('--success').trim(),
-          warning: cs.getPropertyValue('--warning').trim(),
-        };
+        return window.getVisualizerTheme();
       }
 
       function bm25Tf(f, k1v, B) {
@@ -366,7 +361,7 @@
       });
 
       window.addEventListener('resize', render);
-      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
+      window.addEventListener('rag-themechange', render);
       render();
     })();
   </script>
