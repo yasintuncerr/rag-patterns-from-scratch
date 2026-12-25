@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<!-- Generated from 01-naive-rag-cosine.md by scripts/build_docs.py. Edit the Markdown file instead. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <script>try{const t=localStorage.getItem('rag-color-scheme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
+  <link rel="stylesheet" href="../assets/theme.css" />
+  <script src="../assets/theme-toggle.js"></script>
+  <title>Level 01: Naive RAG and cosine similarity | RAG Patterns From Scratch</title>
+  <meta name="description" content="The simplest useful RAG pipeline splits documents into chunks, turns each chunk into a vector, and gives the LLM the chunks closest to the question. This note explains the math behind &quot;closest&quot; and shows where the approach fails on real questions." />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-name" href="../index.html">RAG Patterns From Scratch</a>
+      <nav class="site-nav" aria-label="Site">
+        <a href="../index.html">Overview</a>
+        <a href="../notes/01-naive-rag-cosine.html" aria-current="true">Naive RAG</a>
+        <a href="../notes/02-hybrid-bm25-rrf.html">Hybrid search</a>
+        <a href="../notes/bonus-hnsw-ann.html">HNSW</a>
+        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch">GitHub</a>
+      </nav>
+      <button id="theme-toggle" type="button" class="btn" hidden>Dark theme</button>
+    </div>
+  </header>
+  <div class="note-layout">
+    <main id="main" class="note" tabindex="-1">
+    <nav class="view-switch" aria-label="Naive RAG pages">
+      <a href="../notes/01-naive-rag-cosine.html" aria-current="page">Theory</a>
+      <a href="../visualizers/numpy-cosine.html">Interactive</a>
+    </nav>
+<h1>Level 01: Naive RAG and cosine similarity</h1>
+<p>The simplest useful RAG pipeline splits documents into chunks, turns each chunk into a vector, and gives the LLM the chunks closest to the question. This note explains the math behind &quot;closest&quot; and shows where the approach fails on real questions.</p>
+<p><strong>Try it:</strong> <a href="../visualizers/numpy-cosine.html">step through the matrix operations</a> · <strong>Code:</strong> <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/src/rag_patterns/core/vector_store.py"><code>vector_store.py</code></a>, <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/src/rag_patterns/core/chunker.py"><code>chunker.py</code></a></p>
+<h2 id="the-pipeline">The pipeline<a class="anchor" href="#the-pipeline" aria-label="Link to section: The pipeline">#</a></h2>
+<p>Indexing runs once. Answering runs for every question.</p>
+<figure class="flow">
+  <div class="flow-row">
+    <p class="flow-title">Indexing (once)</p>
+    <ol>
+      <li><div class="flow-box">43 FastAPI docs</div></li>
+      <li><div class="flow-box">Split into chunks<small>527 chunks</small></div></li>
+      <li><div class="flow-box dense">Embed each chunk<small>384 numbers each</small></div></li>
+      <li><div class="flow-box">Store unit-length vectors</div></li>
+    </ol>
+  </div>
+  <div class="flow-row">
+    <p class="flow-title">Answering (per question)</p>
+    <ol>
+      <li><div class="flow-box">Question</div></li>
+      <li><div class="flow-box dense">Embed the question</div></li>
+      <li><div class="flow-box dense">Find the 5 closest chunks<small>searches the stored vectors</small></div></li>
+      <li><div class="flow-box">LLM answers from those chunks</div></li>
+    </ol>
+  </div>
+</figure>
+<h2 id="cosine-similarity">Cosine similarity<a class="anchor" href="#cosine-similarity" aria-label="Link to section: Cosine similarity">#</a></h2>
+<p>Cosine similarity compares the direction of two vectors and ignores their length:</p>
+<div class="math-block" tabindex="0">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>cos</mi><mo stretchy="false">&#x00028;</mo><mi>q</mi><mo>&#x0002C;</mo><mi>v</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mfrac><mrow><mi>q</mi><mo>&#x000B7;</mo><mi>v</mi></mrow><mrow><mo fence="false" stretchy="false">&#x02016;</mo><mi>q</mi><mo fence="false" stretchy="false">&#x02016;</mo><mspace width="0.167em" /><mo fence="false" stretchy="false">&#x02016;</mo><mi>v</mi><mo fence="false" stretchy="false">&#x02016;</mo></mrow></mfrac><mo>&#x0002C;</mo><mspace width="2em" /><mo fence="false" stretchy="false">&#x02016;</mo><mi>v</mi><mo fence="false" stretchy="false">&#x02016;</mo><mo>&#x0003D;</mo><msqrt><mrow><msubsup><mo>&#x02211;</mo><mrow><mi>j</mi><mo>&#x0003D;</mo><mn>1</mn></mrow><mrow><mi>d</mi></mrow></msubsup><msubsup><mi>v</mi><mi>j</mi><mn>2</mn></msubsup></mrow></msqrt></mrow></math>
+</div>
+<p>The result is between −1 and 1. A value of 1 means the same direction, 0 means perpendicular, and −1 means opposite.</p>
+<h3 id="one-matrix-product-scores-every-chunk">One matrix product scores every chunk<a class="anchor" href="#one-matrix-product-scores-every-chunk" aria-label="Link to section: One matrix product scores every chunk">#</a></h3>
+<p>The two lengths in the denominator can be removed ahead of time. Divide each chunk vector by its length when indexing, and divide the question vector by its length when it arrives. What remains is a dot product, and one matrix–vector product computes it for all <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi></mrow></math></span> chunks:</p>
+<div class="math-block" tabindex="0">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mover accent="true"><mrow><mi>v</mi></mrow><mo>&#x0005E;</mo></mover><mo>&#x0003D;</mo><mfrac><mrow><mi>v</mi></mrow><mrow><mo fence="false" stretchy="false">&#x02016;</mo><mi>v</mi><mo fence="false" stretchy="false">&#x02016;</mo></mrow></mfrac><mo>&#x0002C;</mo><mspace width="2em" /><mover accent="true"><mrow><mi>q</mi></mrow><mo>&#x0005E;</mo></mover><mo>&#x0003D;</mo><mfrac><mrow><mi>q</mi></mrow><mrow><mo fence="false" stretchy="false">&#x02016;</mo><mi>q</mi><mo fence="false" stretchy="false">&#x02016;</mo></mrow></mfrac><mo>&#x0002C;</mo><mspace width="2em" /><mtext>scores</mtext><mo>&#x0003D;</mo><mover accent="true"><mrow><mi>V</mi></mrow><mo>&#x0005E;</mo></mover><mover accent="true"><mrow><mi>q</mi></mrow><mo>&#x0005E;</mo></mover></mrow></math>
+</div>
+<p>Here <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mover accent="true"><mrow><mi>V</mi></mrow><mo>&#x0005E;</mo></mover></mrow></math></span> has one row per chunk (<span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi><mo>&#x000D7;</mo><mi>d</mi></mrow></math></span>), so <code>scores</code> has one number per chunk.</p>
+<h3 id="guarding-against-zero-vectors">Guarding against zero vectors<a class="anchor" href="#guarding-against-zero-vectors" aria-label="Link to section: Guarding against zero vectors">#</a></h3>
+<p>A vector of all zeros has length 0, and <code>0 / 0</code> gives <code>NaN</code>, which breaks the ranking. The code divides by 1 instead whenever the length is almost zero:</p>
+<pre tabindex="0"><code class="language-python">norms = np.linalg.norm(arr, axis=1, keepdims=True)
+safe_norms = np.where(norms &gt; 1e-12, norms, 1.0)
+</code></pre>
+<h3 id="picking-the-top-results-without-a-full-sort">Picking the top results without a full sort<a class="anchor" href="#picking-the-top-results-without-a-full-sort" aria-label="Link to section: Picking the top results without a full sort">#</a></h3>
+<p>Sorting all <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi></mrow></math></span> scores to keep five wastes work. <code>np.argpartition</code> finds the <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi></mrow></math></span> largest scores in <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>N</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span> time but returns them in no particular order. Sorting only those <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi></mrow></math></span> costs <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mo stretchy="false">&#x00028;</mo><mi>k</mi><mi>log</mi><mi>k</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span>.</p>
+<pre tabindex="0"><code class="language-python">top_idx = np.argpartition(scores, -k)[-k:]
+top_idx = top_idx[np.argsort(scores[top_idx])[::-1]]
+</code></pre>
+<h2 id="where-the-parameters-come-from">Where the parameters come from<a class="anchor" href="#where-the-parameters-come-from" aria-label="Link to section: Where the parameters come from">#</a></h2>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align:left">Parameter</th>
+<th style="text-align:left">Value</th>
+<th style="text-align:left">Why this value</th>
+<th style="text-align:left">What goes wrong at the extremes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><code>chunk_size</code></td>
+<td style="text-align:left">1000 characters</td>
+<td style="text-align:left">The embedding model reads at most 512 tokens. Our median chunk is 225 tokens.</td>
+<td style="text-align:left">Very small chunks cut ideas apart. Chunks over the limit are truncated, and long ones mix several topics into one vector.</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>chunk_overlap</code></td>
+<td style="text-align:left">150 characters</td>
+<td style="text-align:left">Repeats about 15% of the text so a sentence at a boundary keeps its context.</td>
+<td style="text-align:left">At 0, context is lost at boundaries. It must stay below <code>chunk_size</code>.</td>
+</tr>
+<tr>
+<td style="text-align:left">Zero-length guard</td>
+<td style="text-align:left"><code>1e-12</code></td>
+<td style="text-align:left">Far below the length of any real embedding, but above rounding noise.</td>
+<td style="text-align:left">Testing for exactly 0 misses vectors that are only almost zero.</td>
+</tr>
+<tr>
+<td style="text-align:left">Query prefix</td>
+<td style="text-align:left"><code>Represent this sentence for searching relevant passages:</code></td>
+<td style="text-align:left">Recommended by the authors of the BGE v1.5 models.</td>
+<td style="text-align:left">It belongs on questions only, never on chunks.</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>temperature</code></td>
+<td style="text-align:left">0</td>
+<td style="text-align:left">Keeps answers close to the retrieved text and reduces variation between runs.</td>
+<td style="text-align:left">Higher values make the wording less predictable.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The overlap is added after splitting, so a chunk can be slightly longer than <code>chunk_size</code>. The longest one here is 1,142 characters.</p>
+<h2 id="results">Results<a class="anchor" href="#results" aria-label="Link to section: Results">#</a></h2>
+<p>The test set has 40 questions. The 32 that the docs can answer are scored below; the other 8 are traps with no answer in the docs.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align:left">Question type</th>
+<th class="num">Recall@5</th>
+<th class="num">MRR@5</th>
+<th class="num">NDCG@5</th>
+<th class="num">HitRate@5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">Basic meaning (8)</td>
+<td class="num">1.000</td>
+<td class="num">0.917</td>
+<td class="num">0.938</td>
+<td class="num">1.000</td>
+</tr>
+<tr>
+<td style="text-align:left">Exact terms and code (8)</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+</tr>
+<tr>
+<td style="text-align:left">Ambiguous or multi-part (8)</td>
+<td class="num">0.938</td>
+<td class="num">1.000</td>
+<td class="num">0.952</td>
+<td class="num">1.000</td>
+</tr>
+<tr>
+<td style="text-align:left">Similar-looking pages (8)</td>
+<td class="num"><strong>0.750</strong></td>
+<td class="num"><strong>0.667</strong></td>
+<td class="num"><strong>0.688</strong></td>
+<td class="num"><strong>0.750</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>All answerable (32)</strong></td>
+<td class="num"><strong>0.922</strong></td>
+<td class="num"><strong>0.896</strong></td>
+<td class="num"><strong>0.894</strong></td>
+<td class="num"><strong>0.938</strong></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Recall@5:</strong> the share of the relevant pages that appear in the top 5.</li>
+<li><strong>MRR@5:</strong> how high the first relevant page ranks. First place scores 1, second 1/2, third 1/3.</li>
+<li><strong>NDCG@5:</strong> rewards placing all relevant pages near the top.</li>
+<li><strong>HitRate@5:</strong> the share of questions with at least one relevant page in the top 5.</li>
+</ul>
+<p>Source: <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/results/level_01_baseline.json"><code>results/level_01_baseline.json</code></a>.</p>
+<h2 id="where-it-fails">Where it fails<a class="anchor" href="#where-it-fails" aria-label="Link to section: Where it fails">#</a></h2>
+<ol>
+<li><strong>Similar pages hide the right one (q26, q27).</strong> Chunks from the general dependencies page pushed the correct, more specific page out of the top 5.</li>
+<li><strong>Exact names carry too little weight (q32).</strong> The question asks about <code>ge</code> and <code>le</code>, but pages about request bodies and query parameters ranked higher. The right page came third.</li>
+<li><strong>Related wording wins over the right page (q08).</strong> A question about startup and shutdown logic matched a deployment section called &quot;Running on Startup&quot; before the lifespan page.</li>
+<li><strong>One topic crowds out another (q23).</strong> A two-part question got four of its five results from the settings page, and the testing page was missed.</li>
+<li><strong>A high score does not mean there is an answer (q33–q40).</strong> The best chunk for the trap questions scored between 0.671 and 0.745. The best chunk for q32, a real question, scored 0.735, so no score cutoff cleanly separates the two.</li>
+</ol>
+<p><a href="02-hybrid-bm25-rrf.html">Level 02</a> adds keyword search, which fixes q08, q27, and q32.</p>
+      <nav class="page-nav" aria-label="Previous and next topic">
+        <a href="02-hybrid-bm25-rrf.html">Hybrid search →</a>
+      </nav>
+    </main>
+    <aside class="toc">
+      <nav class="toc-inner" aria-label="On this page">
+        <p>On this page</p>
+        <ol>
+          <li><a href="#the-pipeline">The pipeline</a></li>
+          <li><a href="#cosine-similarity">Cosine similarity</a></li>
+          <li><a href="#where-the-parameters-come-from">Where the parameters come from</a></li>
+          <li><a href="#results">Results</a></li>
+          <li><a href="#where-it-fails">Where it fails</a></li>
+        </ol>
+      </nav>
+    </aside>
+  </div>
+</body>
+</html>

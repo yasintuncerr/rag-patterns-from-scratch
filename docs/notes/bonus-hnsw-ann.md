@@ -1,60 +1,72 @@
-# Bonus Theory Note — ANN Indexes & HNSW (Hierarchical Navigable Small World)
+# Bonus: Approximate search with HNSW
 
-> **Live Interactive Visualizer:** [3-Layer HNSW Search, Exponential Layer Distribution &amp; RNG Pruning Explorer →](https://yasintuncerr.github.io/rag-patterns-from-scratch/visualizers/hnsw.html)
+Levels 01 and 02 compare each question with every chunk. That is exact, and fast enough for 527 chunks, but the work grows in step with the collection. HNSW is a graph index that finds nearly the same results while checking only a small part of the vectors. This project does not need it yet; the note explains how it works for when a collection grows.
 
----
+**Try it:** [step through a search and test the pruning rule](https://yasintuncerr.github.io/rag-patterns-from-scratch/visualizers/hnsw.html)
 
-## 1. Why Classic Trees (AVL, Red-Black, B+ Tree, KD-Tree) Fail at 768 Dimensions
+## When exact search stops being enough
 
-- **AVL / Red-Black / B+ Tree:** Assume a 1D total order (`x < 50` left, `x > 50` right). High-dimensional vectors have no single scalar ordering.
-- **KD-Tree / R-Tree:** Work well in 2D–3D GIS coordinates, but past ~20–50 dimensions the **Curse of Dimensionality** causes query spheres to intersect nearly every partition, collapsing branch pruning below brute force.
-- **Exact Brute-Force (`NumpyCosineVectorStore`):** Ideal up to ~20k vectors (`< 2 ms`, 100% exact recall), but degrades linearly (`O(N · d)`) at millions of vectors.
+On the laptop used for these notes, one exact NumPy search over 384-dimensional vectors took about 0.01 ms for 527 vectors, 0.4 ms for 20,000, and 3 ms for 100,000. At millions of vectors, or with many users at once, that cost starts to matter.
 
-Production vector databases (Qdrant, `pgvector`, Milvus, FAISS) therefore use **ANN (Approximate Nearest Neighbor)** indexes—most notably **HNSW**—trading ~1–2% recall for 100x–1000x faster `O(log N)` queries.
+Familiar tree indexes do not solve the problem:
 
----
+- **Sorted trees (AVL, red-black, B+)** need one ordering of the data. Vectors with hundreds of dimensions do not have one.
+- **Spatial trees (KD-tree, R-tree)** work well in two or three dimensions. With many dimensions, a query comes close to so many regions that few can be skipped, and the tree ends up checking nearly everything.
 
-## 2. Intellectual Lineage of HNSW (4 Ancestors)
+Vector databases such as Qdrant, Milvus, and `pgvector` therefore offer **approximate nearest neighbor** search. It may miss a true neighbor now and then, and in return it checks far fewer vectors.
+
+## Where the idea comes from
 
 ```mermaid
 flowchart LR
-    D["Delaunay Graph\n(Greedy neighbor hops)"] --> SW["Small-World Networks\n(Kleinberg: long-range bridges)"]
-    SW --> NSW["NSW (2014)\n(Single-layer graph,\nhub blowup: O(log² N))"]
-    SL["Skip List (1990)\n(Probabilistic exponential layers)"] --> HNSW["HNSW (2016)\n(Layered graph + bounded M:\nO(log N))"]
-    NSW --> HNSW
+    A["Neighbor graphs\nwalk to the closest point"] --> C["NSW\none graph with short and long links"]
+    B["Small-world networks\na few long links shorten paths"] --> C
+    C --> E["HNSW (2016)\nlayered graph, limited links"]
+    D["Skip lists (1990)\nsparse layers above dense ones"] --> E
 ```
 
----
+HNSW stands for Hierarchical Navigable Small World. Think of a road trip: motorways first, then main roads, then local streets. The top layers hold few points with long links, and the bottom layer holds every point.
 
-## 3. Three Mathematical Pillars of HNSW
+## How it works
 
-### A) Probabilistic Layer Assignment (Skip List Heritage)
-When inserting a vector $x$, its maximum layer $l$ is sampled from an exponential distribution using $U \sim \text{Uniform}(0, 1)$ and $m_L = \frac{1}{\ln(M)}$:
+### 1. Each vector gets a random top layer
 
-$$l = \left\lfloor -\ln(U) \cdot m_L \right\rfloor \quad \implies \quad P(l \ge k) = M^{-k}, \qquad L_{\max} \approx \log_M(N)$$
+A new vector draws a random number $U$ between 0 and 1, which sets its highest layer:
 
-*(For $N = 10^6$ and $M = 16$, the entire index spans only $\approx 5$ layers.)*
+$$l = \left\lfloor -\ln(U) \cdot m_L \right\rfloor, \qquad m_L = \frac{1}{\ln(M)}$$
 
-### B) Layer Search & Stopping Rule (`SEARCH_LAYER`)
-- **Upper layers ($k \ge 1$):** Pure greedy descent (`ef = 1`), hopping to the closest neighbor until reaching a local minimum, then dropping down to layer $k - 1$.
-- **Layer 0 (`ef = ef_search`):** Best-First beam search comparing the closest unvisited candidate $c = \arg\min_{u \in C} d(q, u)$ against the farthest node in the current best set $f = \arg\max_{w \in W} d(q, w)$:
+This makes each layer $M$ times sparser than the one below:
 
-$$d(q, c) > d(q, f) \implies \text{STOP}$$
+$$P(l \ge k) = M^{-k}$$
 
-### C) Diversity Heuristic (RNG Lune Pruning)
-Candidates are scanned in ascending order of $d(x, e)$. Given already-selected neighbors $R$, candidate $e$ is accepted if:
+With a million vectors and $M = 16$, the highest layer number is about $\log_{16}(10^6) \approx 5$.
 
-$$\forall r \in R: \quad d(x, e) < d(r, e)$$
+### 2. A search moves down through the layers
 
-Geometrically, if any selected neighbor $r \in R$ lies inside the Relative Neighborhood Graph lune $B(x, d(x,e)) \cap B(e, d(x,e))$, candidate $e$ is pruned—forcing edges to fan out across diverse directions instead of clustering on one side.
+- **Upper layers:** move to whichever neighbor is closest to the query. When no neighbor is closer, drop down one layer.
+- **Bottom layer:** keep a list of the best `ef_search` points found so far, and keep exploring from the closest unexplored candidate.
 
----
+The search stops when the list is full and the closest unexplored candidate $c$ is farther from the query than the worst point $f$ in the list:
 
-## 4. Where Do the Parameters Come From? (Zero Magic Numbers)
+$$d(q, c) > d(q, f)$$
 
-| Parameter | Typical Default | Origin & Engineering Trade-Off |
-| :--- | :---: | :--- |
-| **`M`** | `16` (`[8, 64]`) | Max edges per node per layer (`2M` on Layer 0). Too small (`4`) disconnects clusters and hurts recall; too large (`64`) multiplies RAM and build time. |
-| **`m_L`** | `1 / ln(M)` | Theoretical optimum from Malkov & Yashunin (2016): thins node density by factor `M` per layer so expected hops per layer stay constant (`O(log N)` total). |
-| **`ef_construction`** | `64 – 200` | Candidate beam width during graph construction. Higher values build a cleaner graph at the cost of slower indexing (no query RAM overhead). |
-| **`ef_search`** | `40 – 128` | Query-time beam width on Layer 0 (`ef_search >= top_k`). Lets you tune **latency vs. recall** per query without rebuilding the index. |
+### 3. Links are spread out, not bunched together
+
+If a point linked only to its nearest neighbors, all its links could lead into one cluster. HNSW therefore considers candidates from nearest to farthest, and links the new point $x$ to candidate $e$ only if $e$ is closer to $x$ than to every neighbor $r$ already selected:
+
+$$d(x, e) < d(r, e) \quad \text{for every selected } r$$
+
+Otherwise the search can reach $e$ through $r$, and the link is better spent in another direction.
+
+## Where the parameters come from
+
+| Parameter | Typical value | What it controls | Trade-off |
+| :--- | :--- | :--- | :--- |
+| `M` | 16 (8 to 64) | Links per point in each layer. The bottom layer usually allows twice as many. | Too few can leave regions hard to reach. More links use more memory and slow down indexing. |
+| $m_L$ | $1 / \ln(M)$ | How quickly the layers thin out. | Recommended by the HNSW authors. It keeps the overlap between layers small. |
+| `ef_construction` | 64 to 200 | How many candidates are considered when adding a point. | Higher values build a better graph more slowly. |
+| `ef_search` | 40 to 128 | How many candidates are kept during a search. Must be at least `top_k`. | Higher values find more true neighbors but take longer. Can be changed without rebuilding the index. |
+
+## Further reading
+
+Malkov and Yashunin, [Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs](https://arxiv.org/abs/1603.09320) (2016).

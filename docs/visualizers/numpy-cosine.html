@@ -1,13 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- build:head -->
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light dark" />
-  <script>try{const s=localStorage.getItem('rag-color-scheme');if(s==='light'||s==='dark'){document.querySelector('meta[name="color-scheme"]').content=s;document.documentElement.dataset.theme=s;}}catch{}</script>
-  <title>NumPy Cosine Similarity &amp; argpartition Visualizer</title>
+  <script>try{const t=localStorage.getItem('rag-color-scheme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
   <link rel="stylesheet" href="../assets/theme.css" />
-  <script src="../assets/theme-toggle.js" defer></script>
+  <script src="../assets/theme-toggle.js"></script>
+  <!-- /build:head -->
+  <title>Cosine search visualizer | RAG Patterns From Scratch</title>
+  <meta name="description" content="Step through vector normalization, cosine scoring, and top-k selection on a small example." />
+  <script src="../assets/tabs.js"></script>
   <style>
     .mat-row {
       display: flex;
@@ -36,6 +40,8 @@
     .mat-bracket.accent { border-color: color-mix(in srgb, var(--primary) 65%, var(--border)); }
     .cell { width: 46px; text-align: right; font-size: 0.82rem; }
     .row-name { width: 58px; font-size: 0.76rem; color: var(--muted); }
+    .mat-label { margin-bottom: 6px; text-align: center; font-size: 0.8rem; color: var(--muted); }
+    .op { font-size: 1.3rem; color: var(--muted); }
     .stage-row {
       display: flex;
       flex-wrap: wrap;
@@ -52,6 +58,7 @@
       text-align: center;
       min-width: 72px;
     }
+    .pill-box.dropped { border-style: dashed; background: none; color: var(--muted); }
     .pill-box.warn { border-color: var(--warning); background: var(--surface); }
     .pill-box.ok {
       border-color: var(--success);
@@ -64,77 +71,95 @@
       background: var(--border);
       overflow: hidden;
     }
-    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <main class="container">
-    <nav class="topbar" aria-label="Primary navigation">
-      <a href="../index.html">← Interactive Lab Home</a>
-      <div class="topbar-links">
-        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/01-naive-rag-cosine.md">Theory Note (.md)</a>
-        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/src/rag_patterns/core/vector_store.py">Source (vector_store.py)</a>
-        <button id="theme-toggle" type="button" class="btn small">☾ Dark</button>
-      </div>
+  <!-- build:header -->
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-name" href="../index.html">RAG Patterns From Scratch</a>
+      <nav class="site-nav" aria-label="Site">
+        <a href="../index.html">Overview</a>
+        <a href="../notes/01-naive-rag-cosine.html" aria-current="true">Naive RAG</a>
+        <a href="../notes/02-hybrid-bm25-rrf.html">Hybrid search</a>
+        <a href="../notes/bonus-hnsw-ann.html">HNSW</a>
+        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch">GitHub</a>
+      </nav>
+      <button id="theme-toggle" type="button" class="btn" hidden>Dark theme</button>
+    </div>
+  </header>
+  <!-- /build:header -->
+  <main id="main" class="container" tabindex="-1">
+  <!-- build:switch -->
+    <nav class="view-switch" aria-label="Naive RAG pages">
+      <a href="../notes/01-naive-rag-cosine.html">Theory</a>
+      <a href="../visualizers/numpy-cosine.html" aria-current="page">Interactive</a>
     </nav>
-
-    <h1>Level 01: NumPy L2 Norm, <code>V @ q</code> &amp; <code>argpartition</code></h1>
+  <!-- /build:switch -->
+    <h1>Cosine search, one matrix operation at a time</h1>
     <p class="lead">
-      Inspect every matrix operation inside <code>NumpyCosineVectorStore</code> on a live 4-chunk × 3-dim example.
+      Follow a search over four small chunks: make every vector the same length, score them all with one matrix
+      product, and keep the best. This is what <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/src/rag_patterns/core/vector_store.py"><code>vector_store.py</code></a>
+      does with 527 chunks of 384 numbers.
     </p>
 
     <div class="panel">
-      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
-        <div class="tabs" role="tablist">
-          <button id="step-1" class="tab-btn" role="tab" aria-selected="true">1. L2 Norm &amp; np.where</button>
-          <button id="step-2" class="tab-btn" role="tab" aria-selected="false">2. Matrix Dot Product (V @ q)</button>
-          <button id="step-3" class="tab-btn" role="tab" aria-selected="false">3. argpartition &amp; argsort</button>
-        </div>
-        <span class="mono muted" style="font-size:0.8rem;">4 chunks × 3 dims</span>
+      <div class="tabs" role="tablist" aria-label="Search steps">
+        <button id="step-1" type="button" class="tab-btn" role="tab" aria-selected="true" aria-controls="panel" data-tab="1">1. Normalize</button>
+        <button id="step-2" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel" data-tab="2">2. Score</button>
+        <button id="step-3" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel" data-tab="3">3. Pick the top results</button>
       </div>
 
-      <div id="ctrl-hint" class="muted" style="font-size:0.84rem; margin-bottom:12px;">
-        Click any row to inspect its <code>norm</code> calculation and Row 3’s zero-vector guard (<code>np.where</code>).
-      </div>
+      <div id="panel" role="tabpanel">
+        <p id="hint" class="hint"></p>
 
-      <div id="ctrl-query" class="hidden" style="margin-bottom:14px;">
-        <div class="controls-grid">
+        <div id="ctrl-query" class="controls-grid hidden">
           <label class="slider-label">
-            <div class="slider-head mono"><span>q₀</span><strong id="v-q0" class="tabular">1.0</strong></div>
+            <span class="slider-head"><span>Question value 1</span><strong id="v-q0" class="mono tabular">1.0</strong></span>
             <input id="sl-q0" type="range" min="-2" max="2" step="0.5" value="1" />
           </label>
           <label class="slider-label">
-            <div class="slider-head mono"><span>q₁</span><strong id="v-q1" class="tabular">1.0</strong></div>
+            <span class="slider-head"><span>Question value 2</span><strong id="v-q1" class="mono tabular">1.0</strong></span>
             <input id="sl-q1" type="range" min="-2" max="2" step="0.5" value="1" />
           </label>
           <label class="slider-label">
-            <div class="slider-head mono"><span>q₂</span><strong id="v-q2" class="tabular">0.0</strong></div>
+            <span class="slider-head"><span>Question value 3</span><strong id="v-q2" class="mono tabular">0.0</strong></span>
             <input id="sl-q2" type="range" min="-2" max="2" step="0.5" value="0" />
           </label>
         </div>
-        <div id="k-wrap" class="hidden" style="margin-top:10px; display:flex; align-items:center; gap:8px;">
-          <span class="mono muted" style="font-size:0.82rem;">top_k:</span>
-          <button data-k="1" class="btn small k-btn">1</button>
-          <button data-k="2" class="btn small k-btn">2</button>
-          <button data-k="3" class="btn small k-btn">3</button>
+
+        <div class="ctrl-bar">
+          <div id="row-wrap" class="ctrl-group" role="group" aria-label="Chunk to inspect">
+            <span class="muted">Inspect:</span>
+            <button type="button" data-row="0" class="btn row-btn">Chunk 0</button>
+            <button type="button" data-row="1" class="btn row-btn">Chunk 1</button>
+            <button type="button" data-row="2" class="btn row-btn">Chunk 2</button>
+            <button type="button" data-row="3" class="btn row-btn">Chunk 3</button>
+          </div>
+          <div id="k-wrap" class="ctrl-group hidden" role="group" aria-label="Number of results to keep">
+            <span class="muted">Results to keep:</span>
+            <button type="button" data-k="1" class="btn k-btn">1</button>
+            <button type="button" data-k="2" class="btn k-btn">2</button>
+            <button type="button" data-k="3" class="btn k-btn">3</button>
+          </div>
+        </div>
+
+        <div id="stage" style="min-height:210px;"></div>
+
+        <div class="readout mono" style="flex-direction:column;">
+          <strong id="formula-line" aria-live="polite"></strong>
+          <span id="code-line" class="muted"></span>
         </div>
       </div>
-
-      <div id="stage" style="min-height:210px;"></div>
-
-      <div class="readout mono" style="margin-top:14px; flex-direction:column;">
-        <div id="formula-line" style="font-weight:600;"></div>
-        <div id="code-line" class="muted"></div>
-      </div>
     </div>
 
-    <div class="note-box">
-      <strong>Why <code>1e-12</code> and <code>argpartition</code>?</strong>
-      Under <code>float32</code> rounding, a theoretical zero norm can leave tiny residuals like <code>1e-16</code>;
-      guarding with <code>norms &gt; 1e-12</code> prevents <code>0 / 0 = NaN</code> from corrupting ranking.
-      <code>argpartition</code> isolates the largest <code>k</code> items in <code>O(N)</code> instead of sorting all
-      <code>N</code> scores in <code>O(N log N)</code>.
-    </div>
+    <h2>What to notice</h2>
+    <ul class="prose-width">
+      <li><strong>Length does not matter.</strong> In step 2, set the question to (1, 1, 0) and then (2, 2, 0). The scores stay the same.</li>
+      <li><strong>An empty vector is safe.</strong> Chunk 3 is all zeros. Dividing by 1 instead of 0 gives it a score of 0 rather than <code>NaN</code>.</li>
+      <li><strong>A full sort is unnecessary.</strong> <code>argpartition</code> separates the best results first, and only those are sorted.</li>
+    </ul>
   </main>
 
   <script>
@@ -145,6 +170,12 @@
         { name: 'Chunk 2', vals: [-2.0, 0.0, 2.0] },
         { name: 'Chunk 3', vals: [0.0, 0.0, 0.0] },
       ];
+
+      const HINTS = {
+        1: 'Divide each chunk vector by its length, so that only its direction is left.',
+        2: 'Multiply the unit vectors by the question to get one score per chunk. Move the sliders to change the question.',
+        3: 'Separate the best scores from the rest, then sort only those. Move the sliders to change the question.',
+      };
 
       let activeStep = 1;
       let selectedRow = 0;
@@ -182,34 +213,34 @@
         stage.innerHTML = `
           <div class="stage-row">
             <div>
-              <div class="mono muted" style="text-align:center;font-size:0.78rem;margin-bottom:6px;">V <strong>(4, 3)</strong></div>
+              <div class="mat-label">Chunk vectors (4 × 3)</div>
               <div class="mat-bracket">${buildRows(i => RAW_V[i].vals.map(fmt))}</div>
             </div>
-            <strong class="muted" style="font-size:1.2rem;">÷</strong>
+            <strong class="op">÷</strong>
             <div>
-              <div class="mono muted" style="text-align:center;font-size:0.78rem;margin-bottom:6px;">safe_norms <strong>(4, 1)</strong></div>
+              <div class="mat-label">Lengths (4 × 1)</div>
               <div class="mat-bracket">${buildRows(i => [fmt(d.safeNorms[i])], true)}</div>
             </div>
-            <strong class="muted" style="font-size:1.2rem;">=</strong>
+            <strong class="op">=</strong>
             <div>
-              <div class="mono muted" style="text-align:center;font-size:0.78rem;margin-bottom:6px;">V_norm <strong style="color:var(--primary)">(4, 3)</strong></div>
+              <div class="mat-label">Unit vectors (4 × 3)</div>
               <div class="mat-bracket accent">${buildRows(i => d.vNorm[i].map(fmt))}</div>
             </div>
           </div>
           <div class="muted" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;font-size:0.8rem;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
-            <span><strong>axis=1</strong> → Euclidean norm per row</span>
-            <span><strong>keepdims=True</strong> → keeps <code>(4, 1)</code> for broadcasting</span>
-            <span style="color:var(--warning);">Row 3 norm=0 → replaced with 1.0 via <code>np.where</code></span>
+            <span><code>axis=1</code> measures each row.</span>
+            <span><code>keepdims=True</code> keeps the 4 × 1 shape, so each row is divided by its own length.</span>
+            <span>Chunk 3 has length 0, so <code>np.where</code> uses 1 instead.</span>
           </div>
         `;
 
         const r = RAW_V[selectedRow];
         document.getElementById('formula-line').textContent =
           selectedRow === 3
-            ? `Chunk 3: ||[0, 0, 0]|| = 0.00 <= 1e-12 -> safe_norm = 1.00 -> [0.00, 0.00, 0.00] (NaN prevented)`
-            : `${r.name}: ||[${r.vals.map(fmt).join(', ')}]|| = sqrt(${r.vals.map(v => `${fmt(v)}^2`).join(' + ')}) = ${fmt(d.norms[selectedRow])} -> divide row by ${fmt(d.safeNorms[selectedRow])}`;
+            ? `Chunk 3 has length 0, so it is divided by 1 and stays [0.00, 0.00, 0.00].`
+            : `${r.name}: length = √(${r.vals.map(v => `${fmt(v)}²`).join(' + ')}) = ${fmt(d.norms[selectedRow])}. Divide the row by ${fmt(d.safeNorms[selectedRow])}.`;
         document.getElementById('code-line').textContent =
-          `norms = np.linalg.norm(arr, axis=1, keepdims=True)  |  safe_norms = np.where(norms > 1e-12, norms, 1.0)`;
+          `norms = np.linalg.norm(arr, axis=1, keepdims=True); safe_norms = np.where(norms > 1e-12, norms, 1.0)`;
         bindRows();
       }
 
@@ -239,17 +270,17 @@
         stage.innerHTML = `
           <div class="stage-row">
             <div>
-              <div class="mono muted" style="text-align:center;font-size:0.78rem;margin-bottom:6px;">V_norm <strong>(4, 3)</strong></div>
+              <div class="mat-label">Unit vectors (4 × 3)</div>
               <div class="mat-bracket">${vRows}</div>
             </div>
-            <strong style="font-size:1.3rem;color:var(--primary);">@</strong>
+            <strong class="op">@</strong>
             <div>
-              <div class="mono muted" style="text-align:center;font-size:0.78rem;margin-bottom:6px;">q_norm <strong style="color:var(--primary)">(3,)</strong></div>
+              <div class="mat-label">Question (3)</div>
               <div class="mat-bracket accent">${qCol}</div>
             </div>
-            <strong class="muted" style="font-size:1.3rem;">=</strong>
+            <strong class="op">=</strong>
             <div>
-              <div class="mono muted" style="text-align:center;font-size:0.78rem;margin-bottom:6px;">scores <strong style="color:var(--success)">(4,)</strong></div>
+              <div class="mat-label">Scores (4)</div>
               <div class="mat-bracket">${sCol}</div>
             </div>
           </div>
@@ -257,11 +288,11 @@
 
         const vn = d.vNorm[selectedRow];
         const qn = d.qNorm;
-        const terms = [0, 1, 2].map(j => `(${fmt(vn[j])} * ${fmt(qn[j])})`).join(' + ');
+        const terms = [0, 1, 2].map(j => `(${fmt(vn[j])} × ${fmt(qn[j])})`).join(' + ');
         document.getElementById('formula-line').textContent =
-          `scores[${selectedRow}] = ${terms} = ${fmt(d.scores[selectedRow])}`;
+          `Chunk ${selectedRow}: ${terms} = ${fmt(d.scores[selectedRow])}`;
         document.getElementById('code-line').textContent =
-          `scores = self._matrix @ q   # Dot product on unit vectors == Cosine Similarity`;
+          `scores = self._matrix @ q  # for unit vectors, the dot product is the cosine similarity`;
         bindRows();
       }
 
@@ -280,33 +311,33 @@
 
         const pill = (idx, extra = '') => `
           <div class="pill-box mono ${extra}">
-            <div class="muted" style="font-size:0.7rem;">idx=${idx}</div>
+            <div class="muted" style="font-size:0.76rem;">Chunk ${idx}</div>
             <div class="tabular" style="font-weight:700;">${fmt(d.scores[idx])}</div>
           </div>`;
 
         stage.innerHTML = `
           <div style="display:flex;flex-direction:column;gap:14px;padding:6px 0;">
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-              <div class="mono muted" style="width:140px;font-size:0.8rem;">1. scores:</div>
+              <div class="muted" style="width:150px;font-size:0.88rem;">All scores</div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">${allIdx.map(i => pill(i)).join('')}</div>
             </div>
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-              <div class="mono muted" style="width:140px;font-size:0.8rem;">2. argpartition(-${topK}):</div>
+              <div class="muted" style="width:150px;font-size:0.88rem;">Split by <code>argpartition</code></div>
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                ${leftPart.map(i => `<div style="opacity:0.45;">${pill(i)}</div>`).join('')}
+                ${leftPart.map(i => pill(i, 'dropped')).join('')}
                 <strong style="color:var(--warning);">|</strong>
                 <div style="display:flex;gap:8px;padding:5px;border-radius:10px;border:1px dashed var(--warning);background:color-mix(in srgb,var(--warning) 8%,transparent);">
                   ${rightUnsorted.map(i => pill(i, 'warn')).join('')}
                 </div>
-                <span class="muted" style="font-size:0.76rem;">← [-${topK}:] (unsorted top-k)</span>
+                <span class="muted" style="font-size:0.84rem;">kept, but not in order</span>
               </div>
             </div>
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-              <div class="mono" style="width:140px;font-size:0.8rem;color:var(--success);font-weight:700;">3. argsort()[::-1]:</div>
+              <div class="muted" style="width:150px;font-size:0.88rem;">Sorted by <code>argsort</code></div>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 ${finalTop.map((i, r) => `
                   <div class="pill-box mono ok">
-                    <div style="font-size:0.72rem;color:var(--success);font-weight:700;">Rank #${r + 1} (Chunk ${i})</div>
+                    <div style="font-size:0.76rem;">#${r + 1}: Chunk ${i}</div>
                     <div class="tabular" style="font-weight:700;">${fmt(d.scores[i])}</div>
                   </div>`).join('')}
               </div>
@@ -315,9 +346,9 @@
         `;
 
         document.getElementById('formula-line').textContent =
-          `Final Top-${topK}: ` + finalTop.map((i, r) => `#${r + 1} Chunk ${i} (${fmt(d.scores[i])})`).join('  >  ');
+          `Result: ` + finalTop.map(i => `Chunk ${i} (${fmt(d.scores[i])})`).join(', then ');
         document.getElementById('code-line').textContent =
-          `top_idx = np.argpartition(scores, -${topK})[-${topK}:]  ->  top_idx = top_idx[np.argsort(scores[top_idx])[::-1]]`;
+          `top_idx = np.argpartition(scores, -${topK})[-${topK}:]; top_idx = top_idx[np.argsort(scores[top_idx])[::-1]]`;
       }
 
       function bindRows() {
@@ -331,15 +362,16 @@
 
       function render() {
         const d = compute();
-        [1, 2, 3].forEach(s => {
-          document.getElementById('step-' + s).setAttribute('aria-selected', String(s === activeStep));
+        document.getElementById('hint').textContent = HINTS[activeStep];
+        document.getElementById('row-wrap').classList.toggle('hidden', activeStep === 3);
+        document.querySelectorAll('.row-btn').forEach(b => {
+          b.setAttribute('aria-pressed', String(Number(b.dataset.row) === selectedRow));
         });
-        document.getElementById('ctrl-hint').classList.toggle('hidden', activeStep !== 1);
         document.getElementById('ctrl-query').classList.toggle('hidden', activeStep === 1);
         document.getElementById('k-wrap').classList.toggle('hidden', activeStep !== 3);
 
         document.querySelectorAll('.k-btn').forEach(b => {
-          b.classList.toggle('primary', Number(b.dataset.k) === topK);
+          b.setAttribute('aria-pressed', String(Number(b.dataset.k) === topK));
         });
 
         if (activeStep === 1) renderStep1(d);
@@ -347,8 +379,8 @@
         else renderStep3(d);
       }
 
-      [1, 2, 3].forEach(s => {
-        document.getElementById('step-' + s).addEventListener('click', () => { activeStep = s; render(); });
+      document.querySelectorAll('.row-btn').forEach(b => {
+        b.addEventListener('click', () => { selectedRow = Number(b.dataset.row); render(); });
       });
       [0, 1, 2].forEach(i => {
         document.getElementById('sl-q' + i).addEventListener('input', e => {
@@ -361,7 +393,10 @@
         b.addEventListener('click', () => { topK = Number(b.dataset.k); render(); });
       });
 
-      render();
+      window.initTabs(document.querySelector('[role="tablist"]'), step => {
+        activeStep = Number(step);
+        render();
+      });
     })();
   </script>
 </body>

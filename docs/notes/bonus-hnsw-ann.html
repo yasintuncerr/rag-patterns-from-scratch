@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<!-- Generated from bonus-hnsw-ann.md by scripts/build_docs.py. Edit the Markdown file instead. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <script>try{const t=localStorage.getItem('rag-color-scheme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
+  <link rel="stylesheet" href="../assets/theme.css" />
+  <script src="../assets/theme-toggle.js"></script>
+  <title>Bonus: Approximate search with HNSW | RAG Patterns From Scratch</title>
+  <meta name="description" content="Levels 01 and 02 compare each question with every chunk. That is exact, and fast enough for 527 chunks, but the work grows in step with the collection. HNSW is a graph index that finds nearly the same results while checking only a small part of the vectors. This project does not need it yet; the note explains how it works for when a collection grows." />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-name" href="../index.html">RAG Patterns From Scratch</a>
+      <nav class="site-nav" aria-label="Site">
+        <a href="../index.html">Overview</a>
+        <a href="../notes/01-naive-rag-cosine.html">Naive RAG</a>
+        <a href="../notes/02-hybrid-bm25-rrf.html">Hybrid search</a>
+        <a href="../notes/bonus-hnsw-ann.html" aria-current="true">HNSW</a>
+        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch">GitHub</a>
+      </nav>
+      <button id="theme-toggle" type="button" class="btn" hidden>Dark theme</button>
+    </div>
+  </header>
+  <div class="note-layout">
+    <main id="main" class="note" tabindex="-1">
+    <nav class="view-switch" aria-label="HNSW pages">
+      <a href="../notes/bonus-hnsw-ann.html" aria-current="page">Theory</a>
+      <a href="../visualizers/hnsw.html">Interactive</a>
+    </nav>
+<h1>Bonus: Approximate search with HNSW</h1>
+<p>Levels 01 and 02 compare each question with every chunk. That is exact, and fast enough for 527 chunks, but the work grows in step with the collection. HNSW is a graph index that finds nearly the same results while checking only a small part of the vectors. This project does not need it yet; the note explains how it works for when a collection grows.</p>
+<p><strong>Try it:</strong> <a href="../visualizers/hnsw.html">step through a search and test the pruning rule</a></p>
+<h2 id="when-exact-search-stops-being-enough">When exact search stops being enough<a class="anchor" href="#when-exact-search-stops-being-enough" aria-label="Link to section: When exact search stops being enough">#</a></h2>
+<p>On the laptop used for these notes, one exact NumPy search over 384-dimensional vectors took about 0.01 ms for 527 vectors, 0.4 ms for 20,000, and 3 ms for 100,000. At millions of vectors, or with many users at once, that cost starts to matter.</p>
+<p>Familiar tree indexes do not solve the problem:</p>
+<ul>
+<li><strong>Sorted trees (AVL, red-black, B+)</strong> need one ordering of the data. Vectors with hundreds of dimensions do not have one.</li>
+<li><strong>Spatial trees (KD-tree, R-tree)</strong> work well in two or three dimensions. With many dimensions, a query comes close to so many regions that few can be skipped, and the tree ends up checking nearly everything.</li>
+</ul>
+<p>Vector databases such as Qdrant, Milvus, and <code>pgvector</code> therefore offer <strong>approximate nearest neighbor</strong> search. It may miss a true neighbor now and then, and in return it checks far fewer vectors.</p>
+<h2 id="where-the-idea-comes-from">Where the idea comes from<a class="anchor" href="#where-the-idea-comes-from" aria-label="Link to section: Where the idea comes from">#</a></h2>
+<figure class="flow">
+  <ol>
+    <li>
+      <div class="flow-box">Neighbor graphs<small>walk to the closest point</small></div>
+      <div class="flow-box">Small-world networks<small>a few long links shorten paths</small></div>
+    </li>
+    <li>
+      <div class="flow-box">NSW<small>one graph with short and long links</small></div>
+      <div class="flow-box">Skip lists (1990)<small>sparse layers above dense ones</small></div>
+    </li>
+    <li><div class="flow-box">HNSW (2016)<small>layered graph, limited links</small></div></li>
+  </ol>
+  <figcaption>The first two ideas led to NSW. HNSW combines NSW with the layers of a skip list.</figcaption>
+</figure>
+<p>HNSW stands for Hierarchical Navigable Small World. Think of a road trip: motorways first, then main roads, then local streets. The top layers hold few points with long links, and the bottom layer holds every point.</p>
+<h2 id="how-it-works">How it works<a class="anchor" href="#how-it-works" aria-label="Link to section: How it works">#</a></h2>
+<h3 id="1-each-vector-gets-a-random-top-layer">1. Each vector gets a random top layer<a class="anchor" href="#1-each-vector-gets-a-random-top-layer" aria-label="Link to section: 1. Each vector gets a random top layer">#</a></h3>
+<p>A new vector draws a random number <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>U</mi></mrow></math></span> between 0 and 1, which sets its highest layer:</p>
+<div class="math-block" tabindex="0">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>l</mi><mo>&#x0003D;</mo><mrow><mo stretchy="true" fence="true" form="prefix">&#x0230A;</mo><mo>&#x02212;</mo><mi>ln</mi><mo stretchy="false">&#x00028;</mo><mi>U</mi><mo stretchy="false">&#x00029;</mo><mo>&#x000B7;</mo><msub><mi>m</mi><mi>L</mi></msub><mo stretchy="true" fence="true" form="postfix">&#x0230B;</mo></mrow><mo>&#x0002C;</mo><mspace width="2em" /><msub><mi>m</mi><mi>L</mi></msub><mo>&#x0003D;</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mi>ln</mi><mo stretchy="false">&#x00028;</mo><mi>M</mi><mo stretchy="false">&#x00029;</mo></mrow></mfrac></mrow></math>
+</div>
+<p>This makes each layer <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>M</mi></mrow></math></span> times sparser than the one below:</p>
+<div class="math-block" tabindex="0">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>P</mi><mo stretchy="false">&#x00028;</mo><mi>l</mi><mo>&#x02265;</mo><mi>k</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><msup><mi>M</mi><mrow><mo>&#x02212;</mo><mi>k</mi></mrow></msup></mrow></math>
+</div>
+<p>With a million vectors and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>M</mi><mo>&#x0003D;</mo><mn>16</mn></mrow></math></span>, the highest layer number is about <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>log</mi><mrow><mn>16</mn></mrow></msub><mo stretchy="false">&#x00028;</mo><msup><mn>10</mn><mn>6</mn></msup><mo stretchy="false">&#x00029;</mo><mo>&#x02248;</mo><mn>5</mn></mrow></math></span>.</p>
+<h3 id="2-a-search-moves-down-through-the-layers">2. A search moves down through the layers<a class="anchor" href="#2-a-search-moves-down-through-the-layers" aria-label="Link to section: 2. A search moves down through the layers">#</a></h3>
+<ul>
+<li><strong>Upper layers:</strong> move to whichever neighbor is closest to the query. When no neighbor is closer, drop down one layer.</li>
+<li><strong>Bottom layer:</strong> keep a list of the best <code>ef_search</code> points found so far, and keep exploring from the closest unexplored candidate.</li>
+</ul>
+<p>The search stops when the list is full and the closest unexplored candidate <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>c</mi></mrow></math></span> is farther from the query than the worst point <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span> in the list:</p>
+<div class="math-block" tabindex="0">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>d</mi><mo stretchy="false">&#x00028;</mo><mi>q</mi><mo>&#x0002C;</mo><mi>c</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003E;</mo><mi>d</mi><mo stretchy="false">&#x00028;</mo><mi>q</mi><mo>&#x0002C;</mo><mi>f</mi><mo stretchy="false">&#x00029;</mo></mrow></math>
+</div>
+<h3 id="3-links-are-spread-out-not-bunched-together">3. Links are spread out, not bunched together<a class="anchor" href="#3-links-are-spread-out-not-bunched-together" aria-label="Link to section: 3. Links are spread out, not bunched together">#</a></h3>
+<p>If a point linked only to its nearest neighbors, all its links could lead into one cluster. HNSW therefore considers candidates from nearest to farthest, and links the new point <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span> to candidate <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>e</mi></mrow></math></span> only if <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>e</mi></mrow></math></span> is closer to <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></span> than to every neighbor <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>r</mi></mrow></math></span> already selected:</p>
+<div class="math-block" tabindex="0">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>d</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo>&#x0002C;</mo><mi>e</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003C;</mo><mi>d</mi><mo stretchy="false">&#x00028;</mo><mi>r</mi><mo>&#x0002C;</mo><mi>e</mi><mo stretchy="false">&#x00029;</mo><mspace width="1em" /><mtext>for&#x000A0;every&#x000A0;selected&#x000A0;</mtext><mi>r</mi></mrow></math>
+</div>
+<p>Otherwise the search can reach <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>e</mi></mrow></math></span> through <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>r</mi></mrow></math></span>, and the link is better spent in another direction.</p>
+<h2 id="where-the-parameters-come-from">Where the parameters come from<a class="anchor" href="#where-the-parameters-come-from" aria-label="Link to section: Where the parameters come from">#</a></h2>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align:left">Parameter</th>
+<th style="text-align:left">Typical value</th>
+<th style="text-align:left">What it controls</th>
+<th style="text-align:left">Trade-off</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><code>M</code></td>
+<td style="text-align:left">16 (8 to 64)</td>
+<td style="text-align:left">Links per point in each layer. The bottom layer usually allows twice as many.</td>
+<td style="text-align:left">Too few can leave regions hard to reach. More links use more memory and slow down indexing.</td>
+</tr>
+<tr>
+<td style="text-align:left"><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>m</mi><mi>L</mi></msub></mrow></math></span></td>
+<td style="text-align:left"><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x0002F;</mo><mi>ln</mi><mo stretchy="false">&#x00028;</mo><mi>M</mi><mo stretchy="false">&#x00029;</mo></mrow></math></span></td>
+<td style="text-align:left">How quickly the layers thin out.</td>
+<td style="text-align:left">Recommended by the HNSW authors. It keeps the overlap between layers small.</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>ef_construction</code></td>
+<td style="text-align:left">64 to 200</td>
+<td style="text-align:left">How many candidates are considered when adding a point.</td>
+<td style="text-align:left">Higher values build a better graph more slowly.</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>ef_search</code></td>
+<td style="text-align:left">40 to 128</td>
+<td style="text-align:left">How many candidates are kept during a search. Must be at least <code>top_k</code>.</td>
+<td style="text-align:left">Higher values find more true neighbors but take longer. Can be changed without rebuilding the index.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="further-reading">Further reading<a class="anchor" href="#further-reading" aria-label="Link to section: Further reading">#</a></h2>
+<p>Malkov and Yashunin, <a href="https://arxiv.org/abs/1603.09320">Efficient and robust approximate nearest neighbor search using Hierarchical Navigable Small World graphs</a> (2016).</p>
+      <nav class="page-nav" aria-label="Previous and next topic">
+        <a href="02-hybrid-bm25-rrf.html">← Hybrid search</a>
+      </nav>
+    </main>
+    <aside class="toc">
+      <nav class="toc-inner" aria-label="On this page">
+        <p>On this page</p>
+        <ol>
+          <li><a href="#when-exact-search-stops-being-enough">When exact search stops being enough</a></li>
+          <li><a href="#where-the-idea-comes-from">Where the idea comes from</a></li>
+          <li><a href="#how-it-works">How it works</a></li>
+          <li><a href="#where-the-parameters-come-from">Where the parameters come from</a></li>
+          <li><a href="#further-reading">Further reading</a></li>
+        </ol>
+      </nav>
+    </aside>
+  </div>
+</body>
+</html>
