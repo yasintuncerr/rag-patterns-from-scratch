@@ -1,112 +1,117 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- build:head -->
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light dark" />
-  <script>try{const s=localStorage.getItem('rag-color-scheme');if(s==='light'||s==='dark'){document.querySelector('meta[name="color-scheme"]').content=s;document.documentElement.dataset.theme=s;}}catch{}</script>
-  <title>HNSW &amp; ANN Multi-Layer Graph Visualizer</title>
+  <script>try{const t=localStorage.getItem('rag-color-scheme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
   <link rel="stylesheet" href="../assets/theme.css" />
   <script src="../assets/theme-toggle.js"></script>
-  <style>
-    .hidden { display: none !important; }
-    .ctrl-bar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
-      font-size: 0.84rem;
-    }
-  </style>
+  <!-- /build:head -->
+  <title>HNSW visualizer | RAG Patterns From Scratch</title>
+  <meta name="description" content="Step through an HNSW search, see how layer sizes shrink, and test how links are chosen." />
+  <script src="../assets/tabs.js"></script>
 </head>
 <body>
-  <main class="container">
-    <nav class="topbar" aria-label="Primary navigation">
-      <a href="../index.html">← Interactive Lab Home</a>
-      <div class="topbar-links">
-        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/bonus-hnsw-ann.md">Theory Note (.md)</a>
-        <button id="theme-toggle" type="button" class="btn small">☾ Dark</button>
-      </div>
+  <!-- build:header -->
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-name" href="../index.html">RAG Patterns From Scratch</a>
+      <nav class="site-nav" aria-label="Site">
+        <a href="../index.html">Overview</a>
+        <a href="../notes/01-naive-rag-cosine.html">Naive RAG</a>
+        <a href="../notes/02-hybrid-bm25-rrf.html">Hybrid search</a>
+        <a href="../notes/bonus-hnsw-ann.html" aria-current="true">HNSW</a>
+        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch">GitHub</a>
+      </nav>
+      <button id="theme-toggle" type="button" class="btn" hidden>Dark theme</button>
+    </div>
+  </header>
+  <!-- /build:header -->
+  <main id="main" class="container" tabindex="-1">
+  <!-- build:switch -->
+    <nav class="view-switch" aria-label="HNSW pages">
+      <a href="../notes/bonus-hnsw-ann.html">Theory</a>
+      <a href="../visualizers/hnsw.html" aria-current="page">Interactive</a>
     </nav>
-
-    <h1>HNSW (Hierarchical Navigable Small World) Explorer</h1>
+  <!-- /build:switch -->
+    <h1>How HNSW searches a layered graph</h1>
     <p class="lead">
-      Step through a live 3-layer HNSW search (click Layer 0 to move query <code>q</code>),
-      compute the exponential layer distribution <code>P(l ≥ k) = M⁻ᵏ</code>, and drag points to test RNG lune pruning.
+      Watch a search move from a sparse top layer to the full bottom layer, see how many points each layer holds,
+      and test the rule that decides which links to keep.
     </p>
 
     <div class="panel">
-      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
-        <div class="tabs" role="tablist">
-          <button id="tab-search" class="tab-btn" role="tab" aria-selected="true">1. Layered Search</button>
-          <button id="tab-dist" class="tab-btn" role="tab" aria-selected="false">2. Layer Distribution</button>
-          <button id="tab-rng" class="tab-btn" role="tab" aria-selected="false">3. RNG Pruning</button>
-        </div>
-        <span class="mono muted" style="font-size:0.8rem;">HNSW • O(log N)</span>
+      <div class="tabs" role="tablist" aria-label="HNSW topics">
+        <button id="tab-search" type="button" class="tab-btn" role="tab" aria-selected="true" aria-controls="panel" data-tab="search">1. Search</button>
+        <button id="tab-dist" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel" data-tab="dist">2. Layer sizes</button>
+        <button id="tab-rng" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel" data-tab="rng">3. Choosing links</button>
       </div>
 
-      <!-- Controls: Search -->
-      <div id="ctrl-search" class="ctrl-bar">
-        <div style="display:flex; gap:6px; align-items:center;">
-          <button id="btn-play" class="btn primary small">Play</button>
-          <button id="btn-step" class="btn small">Step +1</button>
-          <button id="btn-reset" class="btn small">Reset</button>
-        </div>
-        <div style="display:flex; align-items:center; gap:12px;">
-          <label style="display:flex; align-items:center; gap:6px;" class="muted">
-            <span class="mono">ef_search:</span>
-            <input id="sl-ef" type="range" min="2" max="10" value="5" style="width:90px;" />
-            <strong id="val-ef" class="mono tabular" style="color:var(--fg);">5</strong>
+      <div id="panel" role="tabpanel">
+        <p id="hint" class="hint"></p>
+
+        <div id="ctrl-search" class="ctrl-bar">
+          <div class="ctrl-group">
+            <button id="btn-play" type="button" class="btn primary">Play</button>
+            <button id="btn-back" type="button" class="btn">Back</button>
+            <button id="btn-step" type="button" class="btn">Next</button>
+            <button id="btn-reset" type="button" class="btn">Restart</button>
+          </div>
+          <label class="ctrl-group">
+            <span>Candidates kept (<code>ef_search</code>)</span>
+            <input id="sl-ef" type="range" min="2" max="10" value="5" style="width:110px;" />
+            <strong id="val-ef" class="mono tabular">5</strong>
           </label>
-          <span class="muted">Click Layer 0 to move <code>q</code></span>
         </div>
-      </div>
 
-      <!-- Controls: Distribution -->
-      <div id="ctrl-dist" class="ctrl-bar hidden">
-        <label style="display:flex; align-items:center; gap:8px;" class="muted">
-          <span class="mono">M (edges/node):</span>
-          <input id="sl-m" type="range" min="4" max="32" step="2" value="16" style="width:120px;" />
-          <strong id="val-m" class="mono tabular" style="color:var(--fg);">16</strong>
-        </label>
-        <label style="display:flex; align-items:center; gap:8px;" class="muted">
-          <span class="mono">N (vectors):</span>
-          <input id="sl-n" type="range" min="3" max="7" step="0.5" value="6" style="width:120px;" />
-          <strong id="val-n" class="mono tabular" style="color:var(--fg);">1,000,000</strong>
-        </label>
-        <span class="mono muted">P(l ≥ k) = M⁻ᵏ</span>
-      </div>
-
-      <!-- Controls: RNG -->
-      <div id="ctrl-rng" class="ctrl-bar hidden">
-        <span class="muted">
-          Drag <strong style="color:var(--fg);">r</strong> (selected neighbor) or
-          <strong style="color:var(--fg);">e</strong> (candidate)
-        </span>
-        <div style="display:flex; gap:6px;">
-          <button id="btn-rng-accept" class="btn small">Accept Example</button>
-          <button id="btn-rng-prune" class="btn small">Prune Example</button>
+        <div id="ctrl-dist" class="ctrl-bar hidden">
+          <label class="ctrl-group">
+            <span>Links per point (<code>M</code>)</span>
+            <input id="sl-m" type="range" min="4" max="32" step="2" value="16" style="width:130px;" />
+            <strong id="val-m" class="mono tabular">16</strong>
+          </label>
+          <label class="ctrl-group">
+            <span>Number of vectors</span>
+            <input id="sl-n" type="range" min="3" max="7" step="0.5" value="6" style="width:130px;" aria-valuetext="1,000,000" />
+            <strong id="val-n" class="mono tabular">1,000,000</strong>
+          </label>
         </div>
-      </div>
 
-      <div class="canvas-wrap" style="height:340px;">
-        <canvas id="main-canvas" style="display:block;width:100%;height:100%;"></canvas>
-      </div>
+        <div id="ctrl-rng" class="ctrl-bar hidden">
+          <div class="ctrl-group">
+            <button id="btn-rng-accept" type="button" class="btn">Show a kept link</button>
+            <button id="btn-rng-prune" type="button" class="btn">Show a skipped link</button>
+          </div>
+        </div>
 
-      <div class="readout" style="margin-top:12px;">
-        <span id="readout-left" style="font-weight:600;"></span>
-        <span id="readout-right" class="mono muted tabular"></span>
+        <div class="canvas-wrap" style="height:350px;">
+          <canvas id="main-canvas" tabindex="0" role="application" aria-describedby="hint readout-left"></canvas>
+        </div>
+
+        <ul id="legend-search" class="legend canvas-legend">
+          <li><span class="swatch" style="background:var(--error)"></span>Query q</li>
+          <li><span class="swatch" style="background:var(--warning)"></span>Current point and path</li>
+          <li><span class="swatch" style="background:var(--primary)"></span>Checked</li>
+          <li><span class="swatch" style="background:var(--accent2)"></span>In the candidate list</li>
+          <li><span class="swatch" style="background:var(--success)"></span>Final top 3</li>
+        </ul>
+
+        <div class="readout tabular">
+          <strong id="readout-left" aria-live="polite"></strong>
+          <span id="readout-right" class="muted"></span>
+        </div>
       </div>
     </div>
 
-    <div class="note-box">
-      <strong>Where Do the Parameters Come From?</strong>
-      <code>m_L = 1 / ln(M)</code> thins upper layers by factor <code>M</code> per level, keeping expected hops per
-      layer constant (<code>O(log N)</code> total). <code>M = 16</code> balances recall vs. RAM;
-      <code>ef_search</code> tunes query-time recall vs. latency without rebuilding the index.
-    </div>
+    <h2>What to notice</h2>
+    <ul class="prose-width">
+      <li><strong>The top layers save work.</strong> Their long links cover most of the distance in a few moves.</li>
+      <li><strong><code>ef_search</code> trades speed for accuracy.</strong> Raise it and the search checks more points, which makes a missed neighbor less likely.</li>
+      <li><strong>This demo is tiny.</strong> With 26 points the search checks a large share of them. The savings appear when there are many thousands.</li>
+    </ul>
   </main>
 
   <script>
@@ -114,6 +119,16 @@
       const canvas = document.getElementById('main-canvas');
       const ctx = canvas.getContext('2d');
       let activeTab = 'search';
+      const HINTS = {
+        search: 'Press Next to follow the search. Click the bottom layer to move the query q, or select the drawing and use the arrow keys.',
+        dist: 'Each layer holds about M times fewer points than the one below it. The bars use a log scale.',
+        rng: 'x is a new point, r is already linked to it, and e is the next candidate. Drag r or e. With the keyboard, the arrow keys move e, and Shift with an arrow key moves r.',
+      };
+      const CANVAS_LABELS = {
+        search: 'Three-layer graph search. Arrow keys move the query.',
+        dist: 'Bar chart of the expected number of points in each layer.',
+        rng: 'Link selection diagram. Arrow keys move candidate e. Shift and arrow keys move neighbor r.',
+      };
 
       const getTheme = () => window.getVisualizerTheme();
       const hexAlpha = (col, a) => window.hexAlpha(col, a);
@@ -205,7 +220,7 @@
           layer: 2, curr: ep, pathEdges: [],
           visitedLayer: { 2: new Set([ep]), 1: new Set(), 0: new Set() },
           beam: [], topK: [], evalCount,
-          desc: `Enter Layer 2 at entry node #${ep} (ef = 1 greedy).`
+          desc: `Start at point ${ep} in the top layer.`
         });
 
         for (let lv = 2; lv >= 1; lv--) {
@@ -228,7 +243,7 @@
                 pathEdges: pathEdges.map(e => ({ ...e })),
                 visitedLayer: { 2: new Set(visitedLayer[2]), 1: new Set(visitedLayer[1]), 0: new Set(visitedLayer[0]) },
                 beam: [], topK: [], evalCount,
-                desc: `Layer ${lv} greedy hop -> #${curr} (d = ${currD.toFixed(3)}).`
+                desc: `Layer ${lv}: move to point ${curr}, which is closer to q (distance ${currD.toFixed(2)}).`
               });
             }
           }
@@ -240,7 +255,7 @@
             pathEdges: pathEdges.map(e => ({ ...e })),
             visitedLayer: { 2: new Set(visitedLayer[2]), 1: new Set(visitedLayer[1]), 0: new Set(visitedLayer[0]) },
             beam: [], topK: [], evalCount,
-            desc: `Layer ${lv} local minimum (#${ep}) -> descend to Layer ${lv - 1}.`
+            desc: `Layer ${lv}: no neighbor of point ${ep} is closer, so drop to layer ${lv - 1}.`
           });
         }
 
@@ -278,7 +293,7 @@
               pathEdges: pathEdges.map(e => ({ ...e })),
               visitedLayer: { 2: new Set(visitedLayer[2]), 1: new Set(visitedLayer[1]), 0: new Set(visitedLayer[0]) },
               beam: results.map(r => r.id), topK: [], evalCount,
-              desc: `Layer 0 Best-First: expanded #${c.id}, updated beam pool (ef=${efSearch}).`
+              desc: `Layer 0: check the neighbors of point ${c.id} and keep the best ${efSearch} so far.`
             });
           }
         }
@@ -290,7 +305,7 @@
           pathEdges: pathEdges.map(e => ({ ...e })),
           visitedLayer: { 2: new Set(visitedLayer[2]), 1: new Set(visitedLayer[1]), 0: new Set(visitedLayer[0]) },
           beam: results.map(r => r.id), topK, evalCount,
-          desc: `Done! Top-3 found: [${topK.map(i => '#' + i).join(', ')}] (nearest d=${results[0].d.toFixed(3)}).`
+          desc: `Done. Closest points found: ${topK.join(', ')}.`
         });
         currentStep = searchSteps.length - 1;
       }
@@ -300,7 +315,7 @@
         const planeW = W - padX * 2 - 50;
         const skewX = Math.min(64, W * 0.09);
         const planeH = 76;
-        const baseY = [H - 96, H - 204, H - 312];
+        const baseY = [H - 98, H - 210, H - 322];
         const startX = padX + 24;
         return { startX, planeW, skewX, planeH, baseY };
       }
@@ -319,7 +334,7 @@
 
       function drawSearch(W, H, t) {
         const step = searchSteps[currentStep];
-        const names = ['Layer 0 (All)', 'Layer 1 (Mid)', 'Layer 2 (Express)'];
+        const names = ['Layer 0', 'Layer 1', 'Layer 2'];
         for (let lv = 0; lv <= 2; lv++) {
           const p00 = proj(0, 0, lv, W, H), p10 = proj(1, 0, lv, W, H);
           const p11 = proj(1, 1, lv, W, H), p01 = proj(0, 1, lv, W, H);
@@ -397,7 +412,7 @@
 
         document.getElementById('readout-left').textContent = step.desc;
         document.getElementById('readout-right').textContent =
-          `Step ${currentStep + 1}/${searchSteps.length} • Distance evals: ${step.evalCount} / ${N_NODES}`;
+          `Step ${currentStep + 1} of ${searchSteps.length}. Distance checks: ${step.evalCount}`;
       }
 
       let paramM = 16, paramLogN = 6;
@@ -405,14 +420,14 @@
 
       function drawDist(W, H, t) {
         const N = Math.round(Math.pow(10, paramLogN));
-        const Lmax = Math.max(2, Math.floor(Math.log(N) / Math.log(paramM)));
+        const Lmax = Math.max(2, Math.round(Math.log(N) / Math.log(paramM)));
         const rows = [];
         for (let k = Lmax; k >= 0; k--) {
           const prob = Math.pow(paramM, -k);
           rows.push({ k, prob, expected: N * prob });
         }
 
-        const leftM = 86, rightM = 170, topM = 30, botM = 52;
+        const leftM = 72, rightM = 150, topM = 30, botM = 52;
         const availH = H - topM - botM;
         const barH = Math.min(34, Math.max(16, (availH / rows.length) - 8));
         const gap = Math.max(6, (availH - barH * rows.length) / Math.max(1, rows.length - 1));
@@ -422,9 +437,9 @@
         ctx.font = '600 12px ui-sans-serif, system-ui, sans-serif';
         ctx.fillStyle = t.muted; ctx.textAlign = 'left';
         ctx.fillText('Layer', 16, 18);
-        ctx.fillText('Expected Node Count (log scale)', leftM, 18);
+        ctx.fillText('Expected points', leftM, 18);
         ctx.textAlign = 'right';
-        ctx.fillText('Nodes  |  Probability', W - 16, 18);
+        ctx.fillText('Points (share)', W - 16, 18);
 
         rows.forEach((r, idx) => {
           const y = topM + idx * (barH + gap);
@@ -440,25 +455,25 @@
           ctx.fillStyle = hexAlpha(col, 0.85);
           ctx.beginPath(); ctx.roundRect(leftM, y, frac * maxW, barH, 5); ctx.fill();
 
-          const pct = r.prob >= 0.01 ? (r.prob * 100).toFixed(r.k === 0 ? 0 : 1) + '%' : (r.prob * 100).toExponential(1) + '%';
+          const pct = Number((r.prob * 100).toPrecision(2)) + '%';
           ctx.fillStyle = t.fg; ctx.font = '12px ui-monospace, monospace'; ctx.textAlign = 'right';
           ctx.fillText(`${fmtEN(r.expected)}   (${pct})`, W - 16, y + barH * 0.66);
         });
 
-        const hnswOps = Math.round(paramM * (Math.log(N) / Math.log(paramM)) + 64);
-        const speedup = Math.round(N / hnswOps);
+        // Rough upper bound with ef_search = 64: M checks per upper layer, 2M per bottom-layer candidate.
+        const hnswOps = Math.min(N, Math.round(paramM * Lmax + 64 * 2 * paramM));
         const sy = H - 24;
         ctx.strokeStyle = t.border;
         ctx.beginPath(); ctx.moveTo(16, sy - 16); ctx.lineTo(W - 16, sy - 16); ctx.stroke();
         ctx.font = '12px ui-monospace, monospace';
         ctx.textAlign = 'left'; ctx.fillStyle = t.muted;
-        ctx.fillText(`Brute-Force: ${N.toLocaleString('en-US')} checks`, 16, sy + 2);
-        ctx.textAlign = 'right'; ctx.fillStyle = t.success;
-        ctx.fillText(`HNSW ~ ${hnswOps.toLocaleString('en-US')} checks (~${speedup.toLocaleString('en-US')}x faster)`, W - 16, sy + 2);
+        ctx.fillText(`Exact: ${N.toLocaleString('en-US')}`, 16, sy + 2);
+        ctx.textAlign = 'right';
+        ctx.fillText(`HNSW: up to ~${hnswOps.toLocaleString('en-US')}`, W - 16, sy + 2);
 
         document.getElementById('readout-left').textContent =
-          `m_L = 1 / ln(${paramM}) = ${(1 / Math.log(paramM)).toFixed(3)} • Expected depth L_max ~ ${Lmax}`;
-        document.getElementById('readout-right').textContent = `N = ${N.toLocaleString('en-US')}, M = ${paramM}`;
+          `Highest layer: about ${Lmax}. Each layer is ${paramM} times smaller than the one below.`;
+        document.getElementById('readout-right').textContent = 'Below the bars: distance checks per search. The HNSW figure is a rough upper estimate for ef_search = 64.';
       }
 
       const rngState = { x: { nx: 0.28, ny: 0.54 }, r: { nx: 0.52, ny: 0.44 }, e: { nx: 0.72, ny: 0.37 }, dragging: null };
@@ -499,11 +514,11 @@
           ctx.font = '11px ui-sans-serif, system-ui, sans-serif'; ctx.fillStyle = t.muted;
           ctx.fillText(sub, p.x, p.y + 22);
         };
-        drawNode(px, t.fg, 'x', 'inserted', false);
-        drawNode(pr, t.primary, 'r', 'selected', true);
+        drawNode(px, t.fg, 'x', 'new point', false);
+        drawNode(pr, t.primary, 'r', 'already linked', true);
         drawNode(pe, pruned ? t.error : t.success, 'e', 'candidate', true);
 
-        const badge = pruned ? 'PRUNED: d(r, e) < d(x, e)' : 'CONNECTED: d(x, e) < d(r, e)';
+        const badge = pruned ? 'Skipped: e is closer to r' : 'Linked: e is closer to x';
         const col = pruned ? t.error : t.success;
         ctx.font = '600 12px ui-monospace, monospace';
         const bw = ctx.measureText(badge).width + 20;
@@ -513,10 +528,10 @@
         ctx.fillText(badge, W - bw / 2 - 14, 29);
 
         document.getElementById('readout-left').textContent = pruned
-          ? 'r already covers the x->e direction — skip e to preserve diverse bridge edges.'
-          : 'e opens a new direction uncovered by r — create edge x <-> e.';
+          ? 'Skip e: the search can already reach it through r.'
+          : 'Link x to e: it opens a direction that r does not cover.';
         document.getElementById('readout-right').textContent =
-          `d(x,e)=${(dXE / 100).toFixed(2)} vs d(r,e)=${(dRE / 100).toFixed(2)}`;
+          `Distance x to e: ${(dXE / 100).toFixed(2)}. Distance r to e: ${(dRE / 100).toFixed(2)}`;
       }
 
       function render() {
@@ -540,16 +555,14 @@
       function setTab(tab) {
         stopPlay(); activeTab = tab;
         ['search', 'dist', 'rng'].forEach(k => {
-          document.getElementById('tab-' + k).setAttribute('aria-selected', String(k === tab));
           document.getElementById('ctrl-' + k).classList.toggle('hidden', k !== tab);
         });
+        document.getElementById('legend-search').classList.toggle('hidden', tab !== 'search');
+        document.getElementById('hint').textContent = HINTS[tab];
+        canvas.setAttribute('aria-label', CANVAS_LABELS[tab]);
         canvas.style.cursor = tab === 'dist' ? 'default' : 'pointer';
         render();
       }
-
-      document.getElementById('tab-search').addEventListener('click', () => setTab('search'));
-      document.getElementById('tab-dist').addEventListener('click', () => setTab('dist'));
-      document.getElementById('tab-rng').addEventListener('click', () => setTab('rng'));
 
       document.getElementById('btn-play').addEventListener('click', () => {
         if (playTimer) { stopPlay(); return; }
@@ -561,7 +574,8 @@
           else stopPlay();
         }, 620);
       });
-      document.getElementById('btn-step').addEventListener('click', () => { stopPlay(); currentStep = (currentStep + 1) % searchSteps.length; render(); });
+      document.getElementById('btn-step').addEventListener('click', () => { stopPlay(); currentStep = Math.min(currentStep + 1, searchSteps.length - 1); render(); });
+      document.getElementById('btn-back').addEventListener('click', () => { stopPlay(); currentStep = Math.max(currentStep - 1, 0); render(); });
       document.getElementById('btn-reset').addEventListener('click', () => { stopPlay(); currentStep = 0; render(); });
       document.getElementById('sl-ef').addEventListener('input', e => {
         stopPlay(); efSearch = Number(e.target.value);
@@ -573,11 +587,13 @@
       });
       document.getElementById('sl-n').addEventListener('input', e => {
         paramLogN = Number(e.target.value);
-        document.getElementById('val-n').textContent = Math.round(Math.pow(10, paramLogN)).toLocaleString('en-US');
+        const count = Math.round(Math.pow(10, paramLogN)).toLocaleString('en-US');
+        document.getElementById('val-n').textContent = count;
+        e.target.setAttribute('aria-valuetext', count);
         render();
       });
       document.getElementById('btn-rng-accept').addEventListener('click', () => {
-        rngState.r = { nx: 0.44, ny: 0.28 }; rngState.e = { nx: 0.54, ny: 0.76 }; render();
+        rngState.r = { nx: 0.20, ny: 0.36 }; rngState.e = { nx: 0.50, ny: 0.66 }; render();
       });
       document.getElementById('btn-rng-prune').addEventListener('click', () => {
         rngState.r = { nx: 0.50, ny: 0.46 }; rngState.e = { nx: 0.73, ny: 0.38 }; render();
@@ -611,10 +627,34 @@
       canvas.addEventListener('pointerup', () => { rngState.dragging = null; });
       canvas.addEventListener('pointercancel', () => { rngState.dragging = null; });
 
+      canvas.addEventListener('keydown', ev => {
+        const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key];
+        if (!delta || activeTab === 'dist') return;
+        ev.preventDefault();
+        const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+        if (activeTab === 'search') {
+          stopPlay();
+          queryPt = {
+            x: clamp(queryPt.x + delta[0] * 0.04, 0.02, 0.98),
+            y: clamp(queryPt.y + delta[1] * 0.08, 0.02, 0.98),
+          };
+          runHNSWSearch();
+        } else {
+          const name = ev.shiftKey ? 'r' : 'e';
+          const pt = rngState[name];
+          rngState[name] = {
+            nx: clamp(pt.nx + delta[0] * 0.02, 0.08, 0.92),
+            ny: clamp(pt.ny + delta[1] * 0.04, 0.14, 0.88),
+          };
+        }
+        render();
+      });
+
       window.addEventListener('resize', render);
       window.addEventListener('rag-themechange', render);
       runHNSWSearch();
-      setTab('search');
+      currentStep = 0;
+      window.initTabs(document.querySelector('[role="tablist"]'), setTab);
     })();
   </script>
 </body>

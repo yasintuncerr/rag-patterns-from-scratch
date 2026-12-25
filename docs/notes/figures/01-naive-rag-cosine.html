@@ -1,0 +1,20 @@
+<figure class="flow">
+  <div class="flow-row">
+    <p class="flow-title">Indexing (once)</p>
+    <ol>
+      <li><div class="flow-box">43 FastAPI docs</div></li>
+      <li><div class="flow-box">Split into chunks<small>527 chunks</small></div></li>
+      <li><div class="flow-box dense">Embed each chunk<small>384 numbers each</small></div></li>
+      <li><div class="flow-box">Store unit-length vectors</div></li>
+    </ol>
+  </div>
+  <div class="flow-row">
+    <p class="flow-title">Answering (per question)</p>
+    <ol>
+      <li><div class="flow-box">Question</div></li>
+      <li><div class="flow-box dense">Embed the question</div></li>
+      <li><div class="flow-box dense">Find the 5 closest chunks<small>searches the stored vectors</small></div></li>
+      <li><div class="flow-box">LLM answers from those chunks</div></li>
+    </ol>
+  </div>
+</figure>

@@ -1,110 +1,121 @@
-# Level 02 — Hybrid Search: From-Scratch Okapi BM25 & Reciprocal Rank Fusion (RRF)
+# Level 02: Hybrid search with BM25 and RRF
 
-> **Live Interactive Visualizer:** [BM25 Saturation Curve &amp; Live RRF Explorer →](https://yasintuncerr.github.io/rag-patterns-from-scratch/visualizers/bm25-curve.html)
+Vector search understands paraphrases but can overlook an exact name such as `ge` or `convert_underscores`. Keyword search does the opposite. Hybrid search runs both and merges the two rankings. This note derives the keyword formula (BM25) and the merging formula (RRF), then measures the gain.
 
----
+**Try it:** [explore the BM25 curve and rank fusion](https://yasintuncerr.github.io/rag-patterns-from-scratch/visualizers/bm25-curve.html) · **Code:** [`bm25.py`](../../src/rag_patterns/levels/level_02_hybrid/bm25.py), [`fusion.py`](../../src/rag_patterns/levels/level_02_hybrid/fusion.py)
 
-## 1. Architecture Flow
+## The pipeline
 
 ```mermaid
 flowchart LR
-    Q["User Query Q"] --> D["Dense: BGE Cosine\n(Semantic — Top-20)"]
-    Q --> S["Sparse: Okapi BM25\n(Inverted Index — Top-20)"]
-    D --> RRF["Reciprocal Rank Fusion\nRRF(d) = Σ w / (k + rank)"]
-    S --> RRF
-    RRF --> K["Top-5 Chunks -> LLM"]
+    Q["Question"] --> D["Vector search\ntop 20 by meaning"]
+    Q --> S["BM25\ntop 20 by keyword"]
+    D --> F["RRF merges\nthe two rankings"]
+    S --> F
+    F --> K["Top 5 chunks"]
+    K --> L["LLM answers"]
 ```
 
-- **BM25** is purely lexical (zero semantics) and excels at rare identifiers and exact parameters (`ge`, `le`, `convert_underscores`, `shortcut`).
-- **Dense** is purely semantic and excels at paraphrasing and conceptual matches.
-- **RRF** discards incompatible raw score scales (Cosine `[-1, +1]` vs. BM25 `[0, +∞)`) and fuses only **1-based ranks**.
+The two searches score on different scales: cosine stays between −1 and 1, while BM25 has no fixed upper limit. RRF avoids the mismatch by using only each chunk's position in the two lists.
 
----
+## BM25, built in three steps
 
-## 2. Three-Step Algebraic Derivation of BM25
+BM25 scores a chunk $D$ by adding up one term for each word $q_i$ in the question:
 
-For a query $Q = \{q_1, \dots, q_n\}$ and a single chunk $D$:
+$$\text{BM25}(D, Q) = \sum_{i=1}^{n} \text{IDF}(q_i) \cdot \frac{f \cdot (k_1 + 1)}{f + k_1 \cdot B}, \qquad B = 1 - b + b \cdot \frac{\lvert D \rvert}{\text{avgdl}}$$
 
-$$\text{BM25}(D, Q) = \sum_{i=1}^{n} \text{IDF}(q_i) \cdot \frac{f(q_i, D) \cdot (k_1 + 1)}{f(q_i, D) + k_1 \cdot \left(1 - b + b \cdot \frac{|D|}{\text{avgdl}}\right)}$$
+Here $f$ is how often the word appears in the chunk, $\lvert D \rvert$ is the chunk's length in words, and avgdl is the average chunk length. The fraction looks arbitrary, but each part answers one question.
 
-Where does that fraction come from? Derive it in 3 steps:
+### Step 1: Should the tenth repeat count as much as the first?
 
-### Step 1 — Hyperbolic Saturation: $\frac{f}{f + k_1}$
-Dividing numerator and denominator by $f$:
+No. Each repeat should add less than the one before. This expression does that:
 
-$$\frac{f}{f + k_1} = \frac{1}{1 + \frac{k_1}{f}}$$
+$$\frac{f}{f + k_1} = \frac{1}{1 + k_1 / f}$$
 
-- As $f \to \infty$, $\frac{k_1}{f} \to 0$, so the ratio **asymptotes to `1`** (keyword spam cannot grow unboundedly).
-- At $f = k_1$, the value is exactly $\frac{1}{2}$ (half-saturation point).
-- Smaller $k_1$ saturates immediately; larger $k_1$ rewards repeated occurrences for longer.
+It rises towards 1 but never reaches it, so repeating a word cannot raise the score without limit. It reaches one half at $f = k_1$. A small $k_1$ levels off quickly, and a large one keeps rewarding repeats for longer.
 
-### Step 2 — Where Does $(k_1 + 1)$ in the Numerator Come From? (Normalization!)
-When a term appears **exactly once** ($f = 1$) in an average-length document, $\frac{1}{1 + k_1}$ is less than `1`. Multiplying by $(k_1 + 1)$ anchors $f = 1$ to **exactly `1.0`** (so a single match contributes pure `1 × IDF`):
+### Step 2: What should a single match be worth?
 
-$$\frac{f \cdot (k_1 + 1)}{f + k_1} \qquad \implies \quad f = 1 \mapsto 1.0, \quad f \to \infty \mapsto (k_1 + 1)$$
+Exactly 1 is convenient, because a single match then contributes its IDF and nothing else. Step 1 gives $1 / (1 + k_1)$ at $f = 1$, so multiply by $k_1 + 1$:
 
-### Step 3 — What Is `b` and Why Does $k_1 \cdot B$ Appear in the Denominator?
-A long document is either long because it covers multiple distinct topics (**Scope** — no penalty, factor `1`) or because it repeats the same topic verbosely (**Verbosity** — proportional penalty, factor $|D| / \text{avgdl}$). **`b ∈ [0, 1]`** is the linear interpolation weight between those two extremes:
+$$\frac{f \cdot (k_1 + 1)}{f + k_1}$$
 
-$$B = (1 - b) \cdot 1 + b \cdot \frac{|D|}{\text{avgdl}}$$
+One match now gives 1, and the upper limit becomes $k_1 + 1$.
 
-Define the **length-normalized effective frequency** $f' = f / B$, substitute $f'$ into Step 2, and multiply numerator and denominator by $B$:
+### Step 3: Should long chunks be penalized?
 
-$$\frac{f' \cdot (k_1 + 1)}{f' + k_1} = \frac{\frac{f}{B} \cdot (k_1 + 1)}{\frac{f}{B} + k_1} \;\xrightarrow{\times B / B}\; \frac{f \cdot (k_1 + 1)}{f + k_1 \cdot B}$$
+It depends on why a chunk is long. If it covers more topics, it deserves no penalty. If it only uses more words for the same topic, its word counts are inflated and should be divided by its relative length. The parameter $b$ blends the two cases:
 
-### Inverse Document Frequency (IDF)
+$$B = (1 - b) \cdot 1 + b \cdot \frac{\lvert D \rvert}{\text{avgdl}}$$
 
-$$\text{IDF}(q_i) = \ln\!\left(\frac{N - n(q_i) + 0.5}{n(q_i) + 0.5} + 1\right)$$
+Replace $f$ with the adjusted count $f / B$ in Step 2, then multiply the top and bottom by $B$. The result is the fraction in the BM25 formula:
 
-- `0.5` (Laplace / RSJ smoothing) prevents division by zero.
-- `+ 1` (Lucene / BM25+ floor) guarantees $\text{IDF} \ge 0$ even when a common term appears in more than 50% of chunks.
+$$\frac{\frac{f}{B} \cdot (k_1 + 1)}{\frac{f}{B} + k_1} = \frac{f \cdot (k_1 + 1)}{f + k_1 \cdot B}$$
 
----
+### Rare words count more: IDF
 
-## 3. Reciprocal Rank Fusion (RRF)
+A word found in few chunks says more about a chunk than a word found in most of them. With $N$ chunks in total and $n$ chunks containing the word:
 
-$$\text{RRF}(d) = \sum_{r \in R} \frac{w_r}{k + \text{rank}_r(d)}$$
+$$\text{IDF} = \ln\left(\frac{N - n + 0.5}{n + 0.5} + 1\right)$$
 
-- Raw scores are discarded; each unique `chunk_id` accumulates `weight / (k + rank)` across all retrieval lists.
-- A **consensus chunk** ranked well by both retrievers (e.g., Dense `#3` + BM25 `#1` → $\frac{1}{63} + \frac{1}{61} = 0.0323$) always beats a single-retriever false positive ranked `#1` by only one engine ($\frac{1}{61} = 0.0164$).
+The 0.5 terms smooth the estimate for very rare and very common words. The + 1, also used by Lucene, keeps the result positive even when a word appears in more than half of the chunks.
 
----
+## Reciprocal Rank Fusion
 
-## 4. Where Do the Parameters Come From? (Zero Magic Numbers)
+RRF gives each chunk points for its position in each list and adds them up:
 
-| Parameter | Default | Origin | Extremes & Empirical Range |
-| :--- | :---: | :--- | :--- |
-| **`k₁`** (BM25) | `1.5` | Robertson & Walker TREC benchmarks | `k₁ = 0` → binary presence only (repeats ignored); `k₁ → ∞` → linear unclipped TF. Empirical range: **`[1.2, 2.0]`** (Elasticsearch `1.2`, `rank_bm25` `1.5`). |
-| **`b`** (BM25) | `0.75` | Robertson & Zaragoza BM25 standard | `b = 0` → length ignored; `b = 1` → full proportional length penalty. Standard range: **`[0.5, 0.8]`**. |
-| **`k`** (RRF) | `60` | Cormack, Clarke & Buettcher (SIGIR 2009) | `k = 1` → `#1` dominates (`5.5×` over `#10`); `k = 1000` → rank order flattens (`1.009×`). **`[40, 100]`** is a flat empirical plateau; `60` is simply the standard round convention inside it. |
-| **`w_dense`, `w_bm25`** | `1.0`, `1.0` | Original parameter-free RRF (equal vote) | Only the **ratio** `w_dense / w_bm25` matters. `w_bm25 = 0` → Pure Dense; `w_dense = 0` → Pure BM25. Across BEIR & technical docs, optimal ratios typically fall in **`1:1` to `2:1` (`Dense ≥ BM25`)**. |
-| **`candidate_k`** | `max(20, 4×top_k)` | Candidate overlap pool size | Too small (`5`) starves list intersection; too large (`200`) injects tail noise. Practical range: **`3×–5× top_k`** (min `20`). |
+$$\text{RRF}(d) = \sum_{r} \frac{w_r}{k + \text{rank}_r(d)}$$
 
----
+A chunk that is missing from a list gets no points from it. This favors chunks that both searches found. For q32, the correct chunk was 4th in vector search and 1st in BM25:
 
-## 5. Controlled Experiment & Ablation Results
+$$\frac{1}{60 + 4} + \frac{1}{60 + 1} = 0.0320$$
 
-### A) Level 01 vs. Level 02 (Identical Chunker, Embedder, Prompt, LLM)
+The chunk that vector search ranked first did not appear in BM25's top 20, so it scored only $1 / 61 = 0.0164$. With 20 candidates per list, equal weights, and $k = 60$, any chunk found by both searches beats any chunk found by one: the lowest possible shared score is $2 / 80 = 0.025$.
 
-| Metric (32 answerable questions) | Level 01 (Pure Dense) | Pure BM25 | **Level 02 (Hybrid RRF 1:1)** | Delta (L01 → L02) |
+## Where the parameters come from
+
+| Parameter | Value | Why this value | What happens at the extremes |
+| :--- | :--- | :--- | :--- |
+| $k_1$ (BM25) | 1.5 | Within the usual range of 1.2 to 2.0. Elasticsearch uses 1.2 and the `rank_bm25` library uses 1.5. | At 0, only presence counts. When very large, every repeat counts almost fully. |
+| $b$ (BM25) | 0.75 | The common default. | At 0, length is ignored. At 1, the length adjustment is fully applied. |
+| $k$ (RRF) | 60 | Used in the paper that introduced RRF (Cormack et al., 2009). | At 1, first place is worth 5.5 times tenth place. At 1000, only 1.009 times. |
+| Weights | 1 and 1 | An equal vote, with nothing tuned. Only the ratio matters. | Setting one weight to 0 turns that search off. |
+| Candidates per list | 20 | The larger of 20 and 4 × `top_k`. | Too few leaves little overlap to merge. Too many adds weak matches. |
+
+## Results
+
+Both levels use the same chunks, embedding model, and questions. Only retrieval is measured, so the LLM does not affect these numbers. They cover the 32 answerable questions.
+
+| Metric | Vector only (Level 01) | BM25 only | Hybrid (Level 02) | Gain over Level 01 |
 | :--- | ---: | ---: | ---: | ---: |
-| **Recall@5** | `0.922` | `0.953` | **`0.953`** | **`+0.031`** |
-| **MRR@5** | `0.896` | `0.875` | **`0.953`** | **`+0.057`** |
-| **NDCG@5** | `0.894` | `0.884` | **`0.945`** | **`+0.051`** |
-| **HitRate@5** | `0.938` | `0.969` | **`0.969`** | **`+0.031`** |
-| **`04_subtle_overlap` MRR@5** | `0.667` | — | **`0.875`** | **`+0.208`** |
+| Recall@5 | 0.922 | 0.953 | **0.953** | +0.031 |
+| MRR@5 | 0.896 | 0.875 | **0.953** | +0.057 |
+| NDCG@5 | 0.894 | 0.884 | **0.945** | +0.051 |
+| HitRate@5 | 0.938 | 0.969 | **0.969** | +0.031 |
+| MRR@5, similar-looking pages | 0.667 | 0.813 | **0.875** | +0.208 |
 
-**Key proof (`1 + 1 > 2`):** Pure Dense (`0.896 MRR`) and Pure BM25 (`0.875 MRR`) both stayed below `0.90`, while parameter-free `1:1` RRF beat both individual engines at **`0.953 MRR@5`**.
+Hybrid search ranks results better than either search alone. Its recall equals BM25's, so the gain over BM25 comes from ordering: the right page appears higher, not more often. With 32 questions, one question can move a score by up to 0.031, so treat small differences with caution.
 
-### B) Weight & `rrf_k` Sensitivity Ablation (Measured on Our 40-Question Dataset)
+**Speed:** hybrid search does strictly more work. Timed back to back on one machine, it took about 9.3 ms per question against 8.8 ms for vector search. Embedding the question takes most of that time. The saved reports show the opposite order (9.63 and 11.93 ms) because they come from separate runs, and the Level 01 run started with slow warm-up queries.
 
-| `w_dense`, `w_bm25` | Recall@5 | MRR@5 | NDCG@5 | `q05` MRR | `q27` MRR | `q32` MRR |
+### Changing the weights
+
+| Weights (vector, BM25) | Recall@5 | MRR@5 | NDCG@5 | q05 MRR | q27 MRR | q32 MRR |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `(1.0, 0.0)` Pure Dense | `0.922` | `0.896` | `0.894` | `1.000` | `0.000` | `0.333` |
-| `(0.0, 1.0)` Pure BM25 | `0.953` | `0.875` | `0.884` | `0.250` | `1.000` | `1.000` |
-| `(1.0, 1.5)` BM25-heavy | `0.953` | `0.917` | `0.915` | `0.333` | `1.000` | `1.000` |
-| **`(1.0, 1.0)` Equal RRF** | **`0.953`** | **`0.953`** | **`0.945`** | `0.500` | `1.000` | `1.000` |
-| **`(1.5, 1.0)` Dense-heavy** | **`0.953`** | **`0.953`** | **`0.945`** | `1.000` | `0.500` | `1.000` |
+| 1, 0 (vector only) | 0.922 | 0.896 | 0.894 | 1.000 | 0.000 | 0.333 |
+| 0, 1 (BM25 only) | 0.953 | 0.875 | 0.884 | 0.250 | 1.000 | 1.000 |
+| 1, 1.5 | 0.953 | 0.917 | 0.915 | 0.333 | 1.000 | 1.000 |
+| **1, 1 (default)** | **0.953** | **0.953** | **0.945** | 0.500 | 1.000 | 1.000 |
+| 1.5, 1 | 0.953 | 0.953 | 0.945 | 1.000 | 0.500 | 1.000 |
 
-- **`rrf_k` sweep (`1:1` weights):** `k = 1` and `k = 10` yielded `NDCG@5 = 0.943`, whereas **`k = 40, 60, 100`** formed a completely flat optimal plateau (`NDCG@5 = 0.945`, `MRR@5 = 0.953`).
-- **Remaining 3 targets:** `q23` (multi-part query → Level 03 Multi-Query), `q26` (short 125-word `global-dependencies` doc → Level 03/04), `q05` (`MRR = 0.5` → Level 04 Cross-Encoder Reranker).
+Favoring vector search fixes q05 but hurts q27 by the same amount. Equal weights do just as well without tuning.
+
+### Changing k
+
+$k$ barely matters on this test set. MRR@5 is 0.953 for every value tried from 1 to 1000. NDCG@5 is 0.943 at 1 and 10, and 0.945 at 40, 60, 100, and 1000.
+
+## What is still wrong
+
+- **q23:** a two-part question still finds only one of its two pages. Level 03 will split such questions into several searches.
+- **q26:** the short page on global dependencies is still missing from the top 5. Levels 03 and 04 will target it.
+- **q05:** the right page dropped from first to second, because BM25 ranked it only fourth. A reranker in Level 04 should help.

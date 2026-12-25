@@ -1,128 +1,132 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- build:head -->
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light dark" />
-  <script>try{const s=localStorage.getItem('rag-color-scheme');if(s==='light'||s==='dark'){document.querySelector('meta[name="color-scheme"]').content=s;document.documentElement.dataset.theme=s;}}catch{}</script>
-  <title>BM25 Saturation Curve &amp; RRF Fusion Visualizer</title>
+  <script>try{const t=localStorage.getItem('rag-color-scheme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
   <link rel="stylesheet" href="../assets/theme.css" />
   <script src="../assets/theme-toggle.js"></script>
+  <!-- /build:head -->
+  <title>BM25 and rank fusion visualizer | RAG Patterns From Scratch</title>
+  <meta name="description" content="Explore the BM25 saturation curve and merge two real rankings with Reciprocal Rank Fusion." />
+  <script src="../assets/tabs.js"></script>
   <style>
-    .hidden { display: none !important; }
     .rrf-bar-track {
-      flex: 1;
-      height: 10px;
-      border-radius: 999px;
-      background: var(--subtle);
-      border: 1px solid var(--border);
-      overflow: hidden;
       display: flex;
+      gap: 2px;
+      height: 14px;
+      margin-top: 4px;
     }
+    .rrf-bar-track > div:last-child { border-radius: 0 4px 4px 0; }
+    tr.winner { background: color-mix(in srgb, var(--fused) 12%, transparent); }
   </style>
 </head>
 <body>
-  <main class="container">
-    <nav class="topbar" aria-label="Primary navigation">
-      <a href="../index.html">← Interactive Lab Home</a>
-      <div class="topbar-links">
-        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/02-hybrid-bm25-rrf.md">Theory Note (.md)</a>
-        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/src/rag_patterns/levels/level_02_hybrid/bm25.py">Source (bm25.py)</a>
-        <button id="theme-toggle" type="button" class="btn small">☾ Dark</button>
-      </div>
+  <!-- build:header -->
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-name" href="../index.html">RAG Patterns From Scratch</a>
+      <nav class="site-nav" aria-label="Site">
+        <a href="../index.html">Overview</a>
+        <a href="../notes/01-naive-rag-cosine.html">Naive RAG</a>
+        <a href="../notes/02-hybrid-bm25-rrf.html" aria-current="true">Hybrid search</a>
+        <a href="../notes/bonus-hnsw-ann.html">HNSW</a>
+        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch">GitHub</a>
+      </nav>
+      <button id="theme-toggle" type="button" class="btn" hidden>Dark theme</button>
+    </div>
+  </header>
+  <!-- /build:header -->
+  <main id="main" class="container" tabindex="-1">
+  <!-- build:switch -->
+    <nav class="view-switch" aria-label="Hybrid search pages">
+      <a href="../notes/02-hybrid-bm25-rrf.html">Theory</a>
+      <a href="../visualizers/bm25-curve.html" aria-current="page">Interactive</a>
     </nav>
-
-    <h1>Level 02: BM25 Saturation Curve &amp; RRF Fusion</h1>
+  <!-- /build:switch -->
+    <h1>BM25 scoring and rank fusion</h1>
     <p class="lead">
-      Explore how <code>k₁</code>, <code>b</code>, and <code>|D|/avgdl</code> shape BM25’s hyperbolic TF curve,
-      and how RRF’s <code>k</code> and weights (<code>w_dense</code>, <code>w_bm25</code>) re-rank <code>q32</code> live.
+      See how BM25 values repeated words and long chunks, then merge its ranking with vector search. The code is in
+      <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/src/rag_patterns/levels/level_02_hybrid/bm25.py"><code>bm25.py</code></a> and
+      <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/src/rag_patterns/levels/level_02_hybrid/fusion.py"><code>fusion.py</code></a>.
     </p>
 
     <div class="panel">
-      <div class="tabs" role="tablist" style="margin-bottom:16px;">
-        <button id="tab-bm25" class="tab-btn" role="tab" aria-selected="true">1. BM25 Saturation &amp; Length Norm</button>
-        <button id="tab-rrf" class="tab-btn" role="tab" aria-selected="false">2. Live RRF Rank Fusion (q32)</button>
+      <div class="tabs" role="tablist" aria-label="Hybrid search parts">
+        <button id="tab-bm25" type="button" class="tab-btn" role="tab" aria-selected="true" aria-controls="view-bm25" data-tab="bm25">1. BM25 word score</button>
+        <button id="tab-rrf" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="view-rrf" data-tab="rrf">2. Rank fusion</button>
       </div>
 
-      <!-- TAB 1: BM25 -->
-      <div id="view-bm25">
-        <div class="controls-grid" style="margin-bottom:14px;">
+      <div id="view-bm25" role="tabpanel">
+        <p class="hint">The curve shows what a word is worth, before IDF, as it appears more often in a chunk.</p>
+        <div class="controls-grid">
           <label class="slider-label">
-            <div class="slider-head mono">
-              <span>k₁ (saturation)</span>
-              <strong id="val-k1" class="tabular" style="color:var(--primary);">1.50</strong>
-            </div>
+            <span class="slider-head"><span>k₁: value of repeats</span><strong id="val-k1" class="mono tabular">1.50</strong></span>
             <input id="sl-k1" type="range" min="0" max="5" step="0.1" value="1.5" />
           </label>
           <label class="slider-label">
-            <div class="slider-head mono">
-              <span>b (length weight)</span>
-              <strong id="val-b" class="tabular" style="color:var(--success);">0.75</strong>
-            </div>
+            <span class="slider-head"><span>b: length adjustment</span><strong id="val-b" class="mono tabular">0.75</strong></span>
             <input id="sl-b" type="range" min="0" max="1" step="0.05" value="0.75" />
           </label>
           <label class="slider-label">
-            <div class="slider-head mono">
-              <span>|D| / avgdl (doc length ratio)</span>
-              <strong id="val-len" class="tabular" style="color:var(--warning);">1.00x</strong>
-            </div>
+            <span class="slider-head"><span>Chunk length ÷ average</span><strong id="val-len" class="mono tabular">1.00×</strong></span>
             <input id="sl-len" type="range" min="0.25" max="4" step="0.25" value="1" />
           </label>
         </div>
 
-        <div class="canvas-wrap" style="height:290px;">
-          <canvas id="bm25-canvas" style="display:block;width:100%;height:100%;"></canvas>
+        <div class="canvas-wrap" style="height:300px;">
+          <canvas id="bm25-canvas" role="img" aria-label="Line chart of the BM25 word score against word count. The values are described below the chart." aria-describedby="bm25-left bm25-right"></canvas>
         </div>
 
-        <div class="readout mono" style="margin-top:12px;">
+        <div class="readout tabular" aria-live="polite">
           <span id="bm25-left"></span>
-          <span id="bm25-right" class="muted tabular"></span>
+          <span id="bm25-right" class="muted"></span>
         </div>
       </div>
 
-      <!-- TAB 2: RRF -->
-      <div id="view-rrf" class="hidden">
-        <div class="controls-grid" style="margin-bottom:14px;">
+      <div id="view-rrf" role="tabpanel" hidden>
+        <p class="hint">
+          Real rankings for question q32: “How do numeric constraints like ge and le work on FastAPI path parameters?”
+          The table shows eight of the chunks found by the two searches.
+        </p>
+        <div class="controls-grid">
           <label class="slider-label">
-            <div class="slider-head mono">
-              <span>k (rank smoothing)</span>
-              <strong id="val-rrfk" class="tabular" style="color:var(--warning);">60</strong>
-            </div>
+            <span class="slider-head"><span>k: how evenly ranks count</span><strong id="val-rrfk" class="mono tabular">60</strong></span>
             <input id="sl-rrfk" type="range" min="1" max="200" step="1" value="60" />
           </label>
           <label class="slider-label">
-            <div class="slider-head mono">
-              <span>w_dense (semantic vote)</span>
-              <strong id="val-wd" class="tabular" style="color:var(--primary);">1.00</strong>
-            </div>
-            <input id="sl-wd" type="range" min="0" max="2" step="0.1" value="1.0" />
+            <span class="slider-head"><span>Vector search weight</span><strong id="val-wd" class="mono tabular">1.00</strong></span>
+            <input id="sl-wd" type="range" min="0" max="2" step="0.1" value="1" />
           </label>
           <label class="slider-label">
-            <div class="slider-head mono">
-              <span>w_bm25 (lexical vote)</span>
-              <strong id="val-wb" class="tabular" style="color:var(--success);">1.00</strong>
-            </div>
-            <input id="sl-wb" type="range" min="0" max="2" step="0.1" value="1.0" />
+            <span class="slider-head"><span>BM25 weight</span><strong id="val-wb" class="mono tabular">1.00</strong></span>
+            <input id="sl-wb" type="range" min="0" max="2" step="0.1" value="1" />
           </label>
         </div>
 
-        <div id="rrf-table-wrap" style="overflow-x:auto;"></div>
+        <ul class="legend">
+          <li><span class="swatch dense-fill"></span>Points from vector search</li>
+          <li><span class="swatch sparse-fill"></span>Points from BM25</li>
+        </ul>
+        <div id="rrf-table-wrap" class="table-wrap" tabindex="0"></div>
 
-        <div class="readout mono" style="margin-top:12px;">
+        <div class="readout tabular" aria-live="polite">
           <span id="rrf-left"></span>
-          <span id="rrf-right" class="muted tabular"></span>
+          <span id="rrf-right" class="muted"></span>
         </div>
       </div>
     </div>
 
-    <div class="note-box">
-      <strong>Zero Magic Numbers Note:</strong>
-      BM25’s <code>k₁ ∈ [1.2, 2.0]</code> and <code>b = 0.75</code> come from TREC retrieval experiments; substituting
-      effective frequency <code>f' = f / B</code> and multiplying top &amp; bottom by <code>B</code> produces the
-      denominator <code>f + k₁ · (1 - b + b·|D|/avgdl)</code>. In RRF, <code>k ∈ [40, 100]</code> forms a flat
-      plateau (<code>60</code> is simply the standard round convention)—drag <code>k = 1</code> in Tab 2 to watch a
-      single-engine #1 overpower consensus!
-    </div>
+    <h2>Things to try</h2>
+    <ul class="prose-width">
+      <li><strong>Set k₁ to 0.</strong> The curve goes flat: one mention is worth as much as twenty.</li>
+      <li><strong>Set the length to 4× and move b.</strong> At b = 0 the long chunk loses nothing. At b = 1 the adjustment is at its strongest.</li>
+      <li><strong>Set k to 1 in tab 2.</strong> The chunk that only vector search ranked first jumps from 6th to 2nd, because first place now counts far more than the rest.</li>
+      <li><strong>Set the BM25 weight to 0.</strong> The correct page loses first place, which is how Level 01 behaves.</li>
+    </ul>
   </main>
 
   <script>
@@ -133,12 +137,16 @@
       let k1 = 1.5, b = 0.75, lenRatio = 1.0;
       let rrfK = 60, wDense = 1.0, wBm25 = 1.0;
 
-      // Realistic q32 ranks (ge/le numeric path validations)
+      // Measured ranks for q32 (top 20 of each search). null means "not in the top 20".
       const RRF_ITEMS = [
-        { id: 'path-params-numeric::0004', denseRank: 3, bm25Rank: 1, tag: 'Ground-Truth Target' },
-        { id: 'query-params::0001', denseRank: 2, bm25Rank: 3, tag: 'Close Sibling' },
-        { id: 'body::0002', denseRank: 1, bm25Rank: null, tag: 'Dense-Only #1' },
-        { id: 'path-params-numeric::0002', denseRank: null, bm25Rank: 2, tag: 'BM25-Only #2' },
+        { id: 'path-params-numeric-validations #5', denseRank: 4, bm25Rank: 1, tag: 'Correct page' },
+        { id: 'path-params-numeric-validations #0', denseRank: 7, bm25Rank: 3, tag: 'Correct page' },
+        { id: 'path-params #9', denseRank: 11, bm25Rank: 4, tag: 'Found by both' },
+        { id: 'dependencies/index #6', denseRank: 9, bm25Rank: 6, tag: 'Found by both' },
+        { id: 'dependencies/index #10', denseRank: 14, bm25Rank: 18, tag: 'Found by both' },
+        { id: 'body #8', denseRank: 1, bm25Rank: null, tag: 'Vector search only' },
+        { id: 'query-params #3', denseRank: 2, bm25Rank: null, tag: 'Vector search only' },
+        { id: 'path-params-numeric-validations #6', denseRank: null, bm25Rank: 2, tag: 'Correct page, BM25 only' },
       ];
 
       function getColors() {
@@ -164,7 +172,7 @@
         ctx.clearRect(0, 0, W, H);
 
         const c = getColors();
-        const padL = 46, padR = 22, padT = 28, padB = 36;
+        const padL = 34, padR = 16, padT = 34, padB = 44;
         const plotW = W - padL - padR;
         const plotH = H - padT - padB;
         const maxF = 20;
@@ -172,7 +180,7 @@
         const xOf = f => padL + (f / maxF) * plotW;
         const yOf = y => padT + plotH - (y / maxY) * plotH;
 
-        ctx.font = '11.5px ui-monospace, monospace';
+        ctx.font = '12px system-ui, sans-serif';
         ctx.textAlign = 'right';
         for (let yv = 0; yv <= maxY; yv += 1) {
           const py = yOf(yv);
@@ -186,21 +194,21 @@
         ctx.textAlign = 'center';
         for (let fv = 0; fv <= maxF; fv += 2) {
           ctx.fillStyle = c.muted;
-          ctx.fillText(String(fv), xOf(fv), H - 16);
+          ctx.fillText(String(fv), xOf(fv), H - 27);
         }
-        ctx.fillText('f (term frequency inside chunk)', padL + plotW / 2, H - 3);
+        ctx.fillText('Times the word appears in the chunk', padL + plotW / 2, H - 8);
 
         // Asymptote y = k1 + 1
         const ceilY = yOf(k1 + 1);
         ctx.save();
         ctx.setLineDash([5, 4]);
-        ctx.strokeStyle = c.warning;
+        ctx.strokeStyle = c.accent2;
         ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(padL, ceilY); ctx.lineTo(W - padR, ceilY); ctx.stroke();
         ctx.restore();
-        ctx.fillStyle = c.warning;
+        ctx.fillStyle = c.fg;
         ctx.textAlign = 'right';
-        ctx.fillText(`Ceiling = k₁ + 1 = ${(k1 + 1).toFixed(2)}`, W - padR - 4, ceilY - 6);
+        ctx.fillText(`Upper limit: k₁ + 1 = ${(k1 + 1).toFixed(2)}`, W - padR - 4, ceilY - 6);
 
         // Reference curve (B = 1.0)
         ctx.save();
@@ -219,7 +227,7 @@
 
         // Active curve
         const B = (1 - b) + b * lenRatio;
-        ctx.strokeStyle = c.primary;
+        ctx.strokeStyle = c.sparse;
         ctx.lineWidth = 2.6;
         ctx.beginPath();
         for (let i = 0; i <= 200; i++) {
@@ -234,7 +242,7 @@
         const y1 = bm25Tf(1, k1, B);
         ctx.beginPath();
         ctx.arc(xOf(1), yOf(y1), 4.8, 0, Math.PI * 2);
-        ctx.fillStyle = c.success;
+        ctx.fillStyle = c.sparse;
         ctx.fill();
 
         // Half-saturation dot f = k1 * B
@@ -243,23 +251,31 @@
           const yHalf = (k1 + 1) / 2;
           ctx.beginPath();
           ctx.arc(xOf(fHalf), yOf(yHalf), 4.8, 0, Math.PI * 2);
-          ctx.fillStyle = c.warning;
+          ctx.fillStyle = c.accent2;
           ctx.fill();
           ctx.fillStyle = c.fg;
           ctx.textAlign = 'left';
-          ctx.fillText(`½ ceiling (f = ${fHalf.toFixed(2)})`, Math.min(W - 150, xOf(fHalf) + 8), yOf(yHalf) + 14);
+          ctx.fillText(`Half the limit at ${fHalf.toFixed(2)}`, Math.min(W - 150, xOf(fHalf) + 8), yOf(yHalf) + 14);
         }
 
         ctx.textAlign = 'left';
-        ctx.fillStyle = c.primary;
-        ctx.fillText(`━ Active (B = ${B.toFixed(2)})`, padL + 6, 17);
-        ctx.fillStyle = c.muted;
-        ctx.fillText('┄ Average doc (B = 1.00)', padL + 150, 17);
+        const key = (x, label, color, dash) => {
+          ctx.save();
+          ctx.setLineDash(dash);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(x, 15); ctx.lineTo(x + 20, 15); ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = c.fg;
+          ctx.fillText(label, x + 26, 19);
+        };
+        key(padL, 'This chunk', c.sparse, []);
+        key(padL + 115, 'Average-length chunk', c.muted, [3, 3]);
 
         document.getElementById('bm25-left').textContent =
-          `B = 1 - ${b.toFixed(2)} + ${b.toFixed(2)}*${lenRatio.toFixed(2)} = ${B.toFixed(2)}  |  f' = f / ${B.toFixed(2)}`;
+          `B = 1 − ${b.toFixed(2)} + ${b.toFixed(2)} × ${lenRatio.toFixed(2)} = ${B.toFixed(2)}`;
         document.getElementById('bm25-right').textContent =
-          `f=1 -> ${y1.toFixed(2)}  |  f=5 -> ${bm25Tf(5, k1, B).toFixed(2)}  |  f=20 -> ${bm25Tf(20, k1, B).toFixed(2)}`;
+          `Word score at 1, 5, and 20 mentions: ${y1.toFixed(2)}, ${bm25Tf(5, k1, B).toFixed(2)}, ${bm25Tf(20, k1, B).toFixed(2)}`;
       }
 
       function renderRRF() {
@@ -271,15 +287,15 @@
 
         const maxScore = Math.max(1e-9, ...rows.map(r => r.total));
         const html = `
-          <table class="metrics">
+          <table>
             <thead>
               <tr>
-                <th>Final Rank</th>
-                <th>Chunk</th>
-                <th class="num">Dense Rank</th>
-                <th class="num">BM25 Rank</th>
-                <th style="min-width:150px;">Contribution (Blue=Dense, Green=BM25)</th>
-                <th class="num">RRF Score</th>
+                <th scope="col">Rank</th>
+                <th scope="col">Chunk</th>
+                <th scope="col" class="num">Vector rank</th>
+                <th scope="col" class="num">BM25 rank</th>
+                <th scope="col" style="min-width:150px;">Points</th>
+                <th scope="col" class="num">RRF score</th>
               </tr>
             </thead>
             <tbody>
@@ -288,18 +304,18 @@
                 const bw = (r.bPart / maxScore) * 100;
                 const isWinner = idx === 0;
                 return `
-                  <tr style="${isWinner ? 'background:color-mix(in srgb,var(--success) 10%,transparent);' : ''}">
-                    <td class="mono" style="font-weight:700;color:${isWinner ? 'var(--success)' : 'var(--fg)'};">#${idx + 1}</td>
+                  <tr class="${isWinner ? 'winner' : ''}">
+                    <td class="mono" style="font-weight:700;">#${idx + 1}</td>
                     <td>
-                      <div class="mono" style="font-size:0.82rem;font-weight:600;">${r.id}</div>
-                      <div class="muted" style="font-size:0.74rem;">${r.tag}</div>
+                      <div class="mono" style="font-size:0.84rem;font-weight:600;">${r.id}</div>
+                      <div class="muted" style="font-size:0.82rem;">${r.tag}</div>
                     </td>
-                    <td class="num mono">${r.denseRank ? '#' + r.denseRank : '—'}</td>
-                    <td class="num mono">${r.bm25Rank ? '#' + r.bm25Rank : '—'}</td>
+                    <td class="num mono">${r.denseRank ? r.denseRank : 'none'}</td>
+                    <td class="num mono">${r.bm25Rank ? r.bm25Rank : 'none'}</td>
                     <td>
                       <div class="rrf-bar-track">
-                        <div style="width:${dw}%;background:var(--primary);"></div>
-                        <div style="width:${bw}%;background:var(--success);"></div>
+                        <div style="width:${dw}%;background:var(--dense);"></div>
+                        <div style="width:${bw}%;background:var(--sparse);"></div>
                       </div>
                     </td>
                     <td class="num mono tabular" style="font-weight:700;">${r.total.toFixed(5)}</td>
@@ -312,22 +328,15 @@
         const r1 = 1 / (rrfK + 1);
         const r10 = 1 / (rrfK + 10);
         document.getElementById('rrf-left').textContent =
-          `Winner: #1 ${rows[0].id} (RRF = ${rows[0].total.toFixed(5)})`;
+          rows[0].total > 0 ? `First place: ${rows[0].id}` : 'Both searches are turned off.';
         document.getElementById('rrf-right').textContent =
-          `At k=${rrfK}, #1 / #10 ratio: ${(r1 / r10).toFixed(2)}x`;
+          `With k = ${rrfK}, first place is worth ${(r1 / r10).toFixed(2)}× tenth place`;
       }
 
       function render() {
-        document.getElementById('tab-bm25').setAttribute('aria-selected', String(tab === 'bm25'));
-        document.getElementById('tab-rrf').setAttribute('aria-selected', String(tab === 'rrf'));
-        document.getElementById('view-bm25').classList.toggle('hidden', tab !== 'bm25');
-        document.getElementById('view-rrf').classList.toggle('hidden', tab !== 'rrf');
         if (tab === 'bm25') drawBM25();
         else renderRRF();
       }
-
-      document.getElementById('tab-bm25').addEventListener('click', () => { tab = 'bm25'; render(); });
-      document.getElementById('tab-rrf').addEventListener('click', () => { tab = 'rrf'; render(); });
 
       document.getElementById('sl-k1').addEventListener('input', e => {
         k1 = Number(e.target.value);
@@ -341,7 +350,7 @@
       });
       document.getElementById('sl-len').addEventListener('input', e => {
         lenRatio = Number(e.target.value);
-        document.getElementById('val-len').textContent = lenRatio.toFixed(2) + 'x';
+        document.getElementById('val-len').textContent = lenRatio.toFixed(2) + '×';
         drawBM25();
       });
       document.getElementById('sl-rrfk').addEventListener('input', e => {
@@ -362,7 +371,10 @@
 
       window.addEventListener('resize', render);
       window.addEventListener('rag-themechange', render);
-      render();
+      window.initTabs(document.querySelector('[role="tablist"]'), name => {
+        tab = name;
+        render();
+      });
     })();
   </script>
 </body>

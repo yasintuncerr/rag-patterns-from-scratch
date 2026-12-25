@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<!-- Generated from 02-hybrid-bm25-rrf.md by scripts/build_docs.py. Edit the Markdown file instead. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <script>try{const t=localStorage.getItem('rag-color-scheme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
+  <link rel="stylesheet" href="../assets/theme.css" />
+  <script src="../assets/theme-toggle.js"></script>
+  <title>Level 02: Hybrid search with BM25 and RRF | RAG Patterns From Scratch</title>
+  <meta name="description" content="Vector search understands paraphrases but can overlook an exact name such as ge or convert_underscores. Keyword search does the opposite. Hybrid search runs both and merges the two rankings. This note derives the keyword formula (BM25) and the merging formula (RRF), then measures the gain." />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-name" href="../index.html">RAG Patterns From Scratch</a>
+      <nav class="site-nav" aria-label="Site">
+        <a href="../index.html">Overview</a>
+        <a href="../notes/01-naive-rag-cosine.html">Naive RAG</a>
+        <a href="../notes/02-hybrid-bm25-rrf.html" aria-current="true">Hybrid search</a>
+        <a href="../notes/bonus-hnsw-ann.html">HNSW</a>
+        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch">GitHub</a>
+      </nav>
+      <button id="theme-toggle" type="button" class="btn" hidden>Dark theme</button>
+    </div>
+  </header>
+  <div class="note-layout">
+    <main id="main" class="note" tabindex="-1">
+    <nav class="view-switch" aria-label="Hybrid search pages">
+      <a href="../notes/02-hybrid-bm25-rrf.html" aria-current="page">Theory</a>
+      <a href="../visualizers/bm25-curve.html">Interactive</a>
+    </nav>
+<h1>Level 02: Hybrid search with BM25 and RRF</h1>
+<p>Vector search understands paraphrases but can overlook an exact name such as <code>ge</code> or <code>convert_underscores</code>. Keyword search does the opposite. Hybrid search runs both and merges the two rankings. This note derives the keyword formula (BM25) and the merging formula (RRF), then measures the gain.</p>
+<p><strong>Try it:</strong> <a href="../visualizers/bm25-curve.html">explore the BM25 curve and rank fusion</a> · <strong>Code:</strong> <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/src/rag_patterns/levels/level_02_hybrid/bm25.py"><code>bm25.py</code></a>, <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/src/rag_patterns/levels/level_02_hybrid/fusion.py"><code>fusion.py</code></a></p>
+<h2 id="the-pipeline">The pipeline<a class="anchor" href="#the-pipeline" aria-label="Link to section: The pipeline">#</a></h2>
+<figure class="flow">
+  <ol>
+    <li><div class="flow-box">Question</div></li>
+    <li>
+      <div class="flow-box dense">Vector search<small>top 20 by meaning</small></div>
+      <div class="flow-box sparse">BM25<small>top 20 by keyword</small></div>
+    </li>
+    <li><div class="flow-box fused">RRF<small>merges the two rankings</small></div></li>
+    <li><div class="flow-box">Top 5 chunks</div></li>
+    <li><div class="flow-box">LLM answers</div></li>
+  </ol>
+  <figcaption>Both searches run on every question. Blue is vector search, orange is keyword search, and green is the merged result.</figcaption>
+</figure>
+<p>The two searches score on different scales: cosine stays between −1 and 1, while BM25 has no fixed upper limit. RRF avoids the mismatch by using only each chunk's position in the two lists.</p>
+<h2 id="bm25-built-in-three-steps">BM25, built in three steps<a class="anchor" href="#bm25-built-in-three-steps" aria-label="Link to section: BM25, built in three steps">#</a></h2>
+<p>BM25 scores a chunk <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>D</mi></mrow></math></span> by adding up one term for each word <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>q</mi><mi>i</mi></msub></mrow></math></span> in the question:</p>
+<div class="math-block" tabindex="0">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtext>BM25</mtext><mo stretchy="false">&#x00028;</mo><mi>D</mi><mo>&#x0002C;</mo><mi>Q</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><munderover><mo>&#x02211;</mo><mrow><mi>i</mi><mo>&#x0003D;</mo><mn>1</mn></mrow><mrow><mi>n</mi></mrow></munderover><mtext>IDF</mtext><mo stretchy="false">&#x00028;</mo><msub><mi>q</mi><mi>i</mi></msub><mo stretchy="false">&#x00029;</mo><mo>&#x000B7;</mo><mfrac><mrow><mi>f</mi><mo>&#x000B7;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>k</mi><mn>1</mn></msub><mo>&#x0002B;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow><mrow><mi>f</mi><mo>&#x0002B;</mo><msub><mi>k</mi><mn>1</mn></msub><mo>&#x000B7;</mo><mi>B</mi></mrow></mfrac><mo>&#x0002C;</mo><mspace width="2em" /><mi>B</mi><mo>&#x0003D;</mo><mn>1</mn><mo>&#x02212;</mo><mi>b</mi><mo>&#x0002B;</mo><mi>b</mi><mo>&#x000B7;</mo><mfrac><mrow><mo>&#x0007C;</mo><mi>D</mi><mo>&#x0007C;</mo></mrow><mrow><mtext>avgdl</mtext></mrow></mfrac></mrow></math>
+</div>
+<p>Here <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span> is how often the word appears in the chunk, <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x0007C;</mo><mi>D</mi><mo>&#x0007C;</mo></mrow></math></span> is the chunk's length in words, and avgdl is the average chunk length. The fraction looks arbitrary, but each part answers one question.</p>
+<h3 id="step-1-should-the-tenth-repeat-count-as-much-as-the-first">Step 1: Should the tenth repeat count as much as the first?<a class="anchor" href="#step-1-should-the-tenth-repeat-count-as-much-as-the-first" aria-label="Link to section: Step 1: Should the tenth repeat count as much as the first?">#</a></h3>
+<p>No. Each repeat should add less than the one before. This expression does that:</p>
+<div class="math-block" tabindex="0">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mfrac><mrow><mi>f</mi></mrow><mrow><mi>f</mi><mo>&#x0002B;</mo><msub><mi>k</mi><mn>1</mn></msub></mrow></mfrac><mo>&#x0003D;</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>1</mn><mo>&#x0002B;</mo><msub><mi>k</mi><mn>1</mn></msub><mo>&#x0002F;</mo><mi>f</mi></mrow></mfrac></mrow></math>
+</div>
+<p>It rises towards 1 but never reaches it, so repeating a word cannot raise the score without limit. It reaches one half at <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo>&#x0003D;</mo><msub><mi>k</mi><mn>1</mn></msub></mrow></math></span>. A small <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>k</mi><mn>1</mn></msub></mrow></math></span> levels off quickly, and a large one keeps rewarding repeats for longer.</p>
+<h3 id="step-2-what-should-a-single-match-be-worth">Step 2: What should a single match be worth?<a class="anchor" href="#step-2-what-should-a-single-match-be-worth" aria-label="Link to section: Step 2: What should a single match be worth?">#</a></h3>
+<p>Exactly 1 is convenient, because a single match then contributes its IDF and nothing else. Step 1 gives <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x0002B;</mo><msub><mi>k</mi><mn>1</mn></msub><mo stretchy="false">&#x00029;</mo></mrow></math></span> at <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo>&#x0003D;</mo><mn>1</mn></mrow></math></span>, so multiply by <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>k</mi><mn>1</mn></msub><mo>&#x0002B;</mo><mn>1</mn></mrow></math></span>:</p>
+<div class="math-block" tabindex="0">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mfrac><mrow><mi>f</mi><mo>&#x000B7;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>k</mi><mn>1</mn></msub><mo>&#x0002B;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow><mrow><mi>f</mi><mo>&#x0002B;</mo><msub><mi>k</mi><mn>1</mn></msub></mrow></mfrac></mrow></math>
+</div>
+<p>One match now gives 1, and the upper limit becomes <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>k</mi><mn>1</mn></msub><mo>&#x0002B;</mo><mn>1</mn></mrow></math></span>.</p>
+<h3 id="step-3-should-long-chunks-be-penalized">Step 3: Should long chunks be penalized?<a class="anchor" href="#step-3-should-long-chunks-be-penalized" aria-label="Link to section: Step 3: Should long chunks be penalized?">#</a></h3>
+<p>It depends on why a chunk is long. If it covers more topics, it deserves no penalty. If it only uses more words for the same topic, its word counts are inflated and should be divided by its relative length. The parameter <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>b</mi></mrow></math></span> blends the two cases:</p>
+<div class="math-block" tabindex="0">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mi>B</mi><mo>&#x0003D;</mo><mo stretchy="false">&#x00028;</mo><mn>1</mn><mo>&#x02212;</mo><mi>b</mi><mo stretchy="false">&#x00029;</mo><mo>&#x000B7;</mo><mn>1</mn><mo>&#x0002B;</mo><mi>b</mi><mo>&#x000B7;</mo><mfrac><mrow><mo>&#x0007C;</mo><mi>D</mi><mo>&#x0007C;</mo></mrow><mrow><mtext>avgdl</mtext></mrow></mfrac></mrow></math>
+</div>
+<p>Replace <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></span> with the adjusted count <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo>&#x0002F;</mo><mi>B</mi></mrow></math></span> in Step 2, then multiply the top and bottom by <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>B</mi></mrow></math></span>. The result is the fraction in the BM25 formula:</p>
+<div class="math-block" tabindex="0">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mfrac><mrow><mfrac><mrow><mi>f</mi></mrow><mrow><mi>B</mi></mrow></mfrac><mo>&#x000B7;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>k</mi><mn>1</mn></msub><mo>&#x0002B;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow><mrow><mfrac><mrow><mi>f</mi></mrow><mrow><mi>B</mi></mrow></mfrac><mo>&#x0002B;</mo><msub><mi>k</mi><mn>1</mn></msub></mrow></mfrac><mo>&#x0003D;</mo><mfrac><mrow><mi>f</mi><mo>&#x000B7;</mo><mo stretchy="false">&#x00028;</mo><msub><mi>k</mi><mn>1</mn></msub><mo>&#x0002B;</mo><mn>1</mn><mo stretchy="false">&#x00029;</mo></mrow><mrow><mi>f</mi><mo>&#x0002B;</mo><msub><mi>k</mi><mn>1</mn></msub><mo>&#x000B7;</mo><mi>B</mi></mrow></mfrac></mrow></math>
+</div>
+<h3 id="rare-words-count-more-idf">Rare words count more: IDF<a class="anchor" href="#rare-words-count-more-idf" aria-label="Link to section: Rare words count more: IDF">#</a></h3>
+<p>A word found in few chunks says more about a chunk than a word found in most of them. With <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>N</mi></mrow></math></span> chunks in total and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></span> chunks containing the word:</p>
+<div class="math-block" tabindex="0">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtext>IDF</mtext><mo>&#x0003D;</mo><mi>ln</mi><mrow><mo stretchy="true" fence="true" form="prefix">&#x00028;</mo><mfrac><mrow><mi>N</mi><mo>&#x02212;</mo><mi>n</mi><mo>&#x0002B;</mo><mn>0.5</mn></mrow><mrow><mi>n</mi><mo>&#x0002B;</mo><mn>0.5</mn></mrow></mfrac><mo>&#x0002B;</mo><mn>1</mn><mo stretchy="true" fence="true" form="postfix">&#x00029;</mo></mrow></mrow></math>
+</div>
+<p>The 0.5 terms smooth the estimate for very rare and very common words. The + 1, also used by Lucene, keeps the result positive even when a word appears in more than half of the chunks.</p>
+<h2 id="reciprocal-rank-fusion">Reciprocal Rank Fusion<a class="anchor" href="#reciprocal-rank-fusion" aria-label="Link to section: Reciprocal Rank Fusion">#</a></h2>
+<p>RRF gives each chunk points for its position in each list and adds them up:</p>
+<div class="math-block" tabindex="0">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mtext>RRF</mtext><mo stretchy="false">&#x00028;</mo><mi>d</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><munder><mo>&#x02211;</mo><mrow><mi>r</mi></mrow></munder><mfrac><mrow><msub><mi>w</mi><mi>r</mi></msub></mrow><mrow><mi>k</mi><mo>&#x0002B;</mo><msub><mtext>rank</mtext><mi>r</mi></msub><mo stretchy="false">&#x00028;</mo><mi>d</mi><mo stretchy="false">&#x00029;</mo></mrow></mfrac></mrow></math>
+</div>
+<p>A chunk that is missing from a list gets no points from it. This favors chunks that both searches found. For q32, the correct chunk was 4th in vector search and 1st in BM25:</p>
+<div class="math-block" tabindex="0">
+<math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><mrow><mfrac><mrow><mn>1</mn></mrow><mrow><mn>60</mn><mo>&#x0002B;</mo><mn>4</mn></mrow></mfrac><mo>&#x0002B;</mo><mfrac><mrow><mn>1</mn></mrow><mrow><mn>60</mn><mo>&#x0002B;</mo><mn>1</mn></mrow></mfrac><mo>&#x0003D;</mo><mn>0.0320</mn></mrow></math>
+</div>
+<p>The chunk that vector search ranked first did not appear in BM25's top 20, so it scored only <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1</mn><mo>&#x0002F;</mo><mn>61</mn><mo>&#x0003D;</mo><mn>0.0164</mn></mrow></math></span>. With 20 candidates per list, equal weights, and <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi><mo>&#x0003D;</mo><mn>60</mn></mrow></math></span>, any chunk found by both searches beats any chunk found by one: the lowest possible shared score is <span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mo>&#x0002F;</mo><mn>80</mn><mo>&#x0003D;</mo><mn>0.025</mn></mrow></math></span>.</p>
+<h2 id="where-the-parameters-come-from">Where the parameters come from<a class="anchor" href="#where-the-parameters-come-from" aria-label="Link to section: Where the parameters come from">#</a></h2>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align:left">Parameter</th>
+<th style="text-align:left">Value</th>
+<th style="text-align:left">Why this value</th>
+<th style="text-align:left">What happens at the extremes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>k</mi><mn>1</mn></msub></mrow></math></span> (BM25)</td>
+<td style="text-align:left">1.5</td>
+<td style="text-align:left">Within the usual range of 1.2 to 2.0. Elasticsearch uses 1.2 and the <code>rank_bm25</code> library uses 1.5.</td>
+<td style="text-align:left">At 0, only presence counts. When very large, every repeat counts almost fully.</td>
+</tr>
+<tr>
+<td style="text-align:left"><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>b</mi></mrow></math></span> (BM25)</td>
+<td style="text-align:left">0.75</td>
+<td style="text-align:left">The common default.</td>
+<td style="text-align:left">At 0, length is ignored. At 1, the length adjustment is fully applied.</td>
+</tr>
+<tr>
+<td style="text-align:left"><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi></mrow></math></span> (RRF)</td>
+<td style="text-align:left">60</td>
+<td style="text-align:left">Used in the paper that introduced RRF (Cormack et al., 2009).</td>
+<td style="text-align:left">At 1, first place is worth 5.5 times tenth place. At 1000, only 1.009 times.</td>
+</tr>
+<tr>
+<td style="text-align:left">Weights</td>
+<td style="text-align:left">1 and 1</td>
+<td style="text-align:left">An equal vote, with nothing tuned. Only the ratio matters.</td>
+<td style="text-align:left">Setting one weight to 0 turns that search off.</td>
+</tr>
+<tr>
+<td style="text-align:left">Candidates per list</td>
+<td style="text-align:left">20</td>
+<td style="text-align:left">The larger of 20 and 4 × <code>top_k</code>.</td>
+<td style="text-align:left">Too few leaves little overlap to merge. Too many adds weak matches.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="results">Results<a class="anchor" href="#results" aria-label="Link to section: Results">#</a></h2>
+<p>Both levels use the same chunks, embedding model, and questions. Only retrieval is measured, so the LLM does not affect these numbers. They cover the 32 answerable questions.</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align:left">Metric</th>
+<th class="num">Vector only (Level 01)</th>
+<th class="num">BM25 only</th>
+<th class="num">Hybrid (Level 02)</th>
+<th class="num">Gain over Level 01</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">Recall@5</td>
+<td class="num">0.922</td>
+<td class="num">0.953</td>
+<td class="num"><strong>0.953</strong></td>
+<td class="num">+0.031</td>
+</tr>
+<tr>
+<td style="text-align:left">MRR@5</td>
+<td class="num">0.896</td>
+<td class="num">0.875</td>
+<td class="num"><strong>0.953</strong></td>
+<td class="num">+0.057</td>
+</tr>
+<tr>
+<td style="text-align:left">NDCG@5</td>
+<td class="num">0.894</td>
+<td class="num">0.884</td>
+<td class="num"><strong>0.945</strong></td>
+<td class="num">+0.051</td>
+</tr>
+<tr>
+<td style="text-align:left">HitRate@5</td>
+<td class="num">0.938</td>
+<td class="num">0.969</td>
+<td class="num"><strong>0.969</strong></td>
+<td class="num">+0.031</td>
+</tr>
+<tr>
+<td style="text-align:left">MRR@5, similar-looking pages</td>
+<td class="num">0.667</td>
+<td class="num">0.813</td>
+<td class="num"><strong>0.875</strong></td>
+<td class="num">+0.208</td>
+</tr>
+</tbody>
+</table></div>
+<p>Hybrid search ranks results better than either search alone. Its recall equals BM25's, so the gain over BM25 comes from ordering: the right page appears higher, not more often. With 32 questions, one question can move a score by up to 0.031, so treat small differences with caution.</p>
+<p><strong>Speed:</strong> hybrid search does strictly more work. Timed back to back on one machine, it took about 9.3 ms per question against 8.8 ms for vector search. Embedding the question takes most of that time. The saved reports show the opposite order (9.63 and 11.93 ms) because they come from separate runs, and the Level 01 run started with slow warm-up queries.</p>
+<h3 id="changing-the-weights">Changing the weights<a class="anchor" href="#changing-the-weights" aria-label="Link to section: Changing the weights">#</a></h3>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align:left">Weights (vector, BM25)</th>
+<th class="num">Recall@5</th>
+<th class="num">MRR@5</th>
+<th class="num">NDCG@5</th>
+<th class="num">q05 MRR</th>
+<th class="num">q27 MRR</th>
+<th class="num">q32 MRR</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">1, 0 (vector only)</td>
+<td class="num">0.922</td>
+<td class="num">0.896</td>
+<td class="num">0.894</td>
+<td class="num">1.000</td>
+<td class="num">0.000</td>
+<td class="num">0.333</td>
+</tr>
+<tr>
+<td style="text-align:left">0, 1 (BM25 only)</td>
+<td class="num">0.953</td>
+<td class="num">0.875</td>
+<td class="num">0.884</td>
+<td class="num">0.250</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+</tr>
+<tr>
+<td style="text-align:left">1, 1.5</td>
+<td class="num">0.953</td>
+<td class="num">0.917</td>
+<td class="num">0.915</td>
+<td class="num">0.333</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>1, 1 (default)</strong></td>
+<td class="num"><strong>0.953</strong></td>
+<td class="num"><strong>0.953</strong></td>
+<td class="num"><strong>0.945</strong></td>
+<td class="num">0.500</td>
+<td class="num">1.000</td>
+<td class="num">1.000</td>
+</tr>
+<tr>
+<td style="text-align:left">1.5, 1</td>
+<td class="num">0.953</td>
+<td class="num">0.953</td>
+<td class="num">0.945</td>
+<td class="num">1.000</td>
+<td class="num">0.500</td>
+<td class="num">1.000</td>
+</tr>
+</tbody>
+</table></div>
+<p>Favoring vector search fixes q05 but hurts q27 by the same amount. Equal weights do just as well without tuning.</p>
+<h3 id="changing-k">Changing k<a class="anchor" href="#changing-k" aria-label="Link to section: Changing k">#</a></h3>
+<p><span class="math inline"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi></mrow></math></span> barely matters on this test set. MRR@5 is 0.953 for every value tried from 1 to 1000. NDCG@5 is 0.943 at 1 and 10, and 0.945 at 40, 60, 100, and 1000.</p>
+<h2 id="what-is-still-wrong">What is still wrong<a class="anchor" href="#what-is-still-wrong" aria-label="Link to section: What is still wrong">#</a></h2>
+<ul>
+<li><strong>q23:</strong> a two-part question still finds only one of its two pages. Level 03 will split such questions into several searches.</li>
+<li><strong>q26:</strong> the short page on global dependencies is still missing from the top 5. Levels 03 and 04 will target it.</li>
+<li><strong>q05:</strong> the right page dropped from first to second, because BM25 ranked it only fourth. A reranker in Level 04 should help.</li>
+</ul>
+      <nav class="page-nav" aria-label="Previous and next topic">
+        <a href="01-naive-rag-cosine.html">← Naive RAG</a> <a href="bonus-hnsw-ann.html">HNSW →</a>
+      </nav>
+    </main>
+    <aside class="toc">
+      <nav class="toc-inner" aria-label="On this page">
+        <p>On this page</p>
+        <ol>
+          <li><a href="#the-pipeline">The pipeline</a></li>
+          <li><a href="#bm25-built-in-three-steps">BM25, built in three steps</a></li>
+          <li><a href="#reciprocal-rank-fusion">Reciprocal Rank Fusion</a></li>
+          <li><a href="#where-the-parameters-come-from">Where the parameters come from</a></li>
+          <li><a href="#results">Results</a></li>
+          <li><a href="#what-is-still-wrong">What is still wrong</a></li>
+        </ol>
+      </nav>
+    </aside>
+  </div>
+</body>
+</html>

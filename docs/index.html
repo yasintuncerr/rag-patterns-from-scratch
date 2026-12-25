@@ -1,137 +1,154 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- build:head -->
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light dark" />
-  <script>try{const s=localStorage.getItem('rag-color-scheme');if(s==='light'||s==='dark'){document.querySelector('meta[name="color-scheme"]').content=s;document.documentElement.dataset.theme=s;}}catch{}</script>
-  <title>RAG Patterns From Scratch — Interactive Lab &amp; Math Notes</title>
+  <script>try{const t=localStorage.getItem('rag-color-scheme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
   <link rel="stylesheet" href="assets/theme.css" />
-  <script src="assets/theme-toggle.js" defer></script>
+  <script src="assets/theme-toggle.js"></script>
+  <!-- /build:head -->
+  <title>RAG Patterns From Scratch</title>
+  <meta name="description" content="Retrieval-augmented generation built step by step in Python, with the math explained and every step measured on the same test." />
 </head>
 <body>
-  <main class="container">
-    <nav class="topbar" aria-label="Primary navigation">
-      <strong class="mono">rag-patterns-from-scratch</strong>
-      <div class="topbar-links">
-        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch">GitHub Repo</a>
-        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch/tree/main/docs/notes">Theory Notes (.md)</a>
-        <button id="theme-toggle" type="button" class="btn small">☾ Dark</button>
-      </div>
-    </nav>
-
-    <h1>RAG Patterns From Scratch — Interactive Lab</h1>
+  <!-- build:header -->
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-name" href="index.html">RAG Patterns From Scratch</a>
+      <nav class="site-nav" aria-label="Site">
+        <a href="index.html" aria-current="true">Overview</a>
+        <a href="notes/01-naive-rag-cosine.html">Naive RAG</a>
+        <a href="notes/02-hybrid-bm25-rrf.html">Hybrid search</a>
+        <a href="notes/bonus-hnsw-ann.html">HNSW</a>
+        <a href="https://github.com/yasintuncerr/rag-patterns-from-scratch">GitHub</a>
+      </nav>
+      <button id="theme-toggle" type="button" class="btn" hidden>Dark theme</button>
+    </div>
+  </header>
+  <!-- /build:header -->
+  <main id="main" class="container" tabindex="-1">
+    <h1>Learn how RAG retrieval works by building it</h1>
     <p class="lead">
-      Built on a “zero magic numbers” principle: explore the exact algebraic derivations,
-      parameter origins, and controlled benchmark results across 43 official FastAPI docs and 40 Golden QA questions.
+      Retrieval-augmented generation (RAG) finds relevant text and gives it to a language model to answer from.
+      This project builds the retrieval step in plain Python, one improvement at a time, and measures each one on
+      the same 43 FastAPI docs and 40 questions.
     </p>
 
-    <h2>Interactive Visualizers</h2>
-    <section class="grid" aria-label="Interactive visualizer cards">
-      <article class="card">
-        <span class="badge primary">Level 01 • Naive RAG</span>
-        <h3>NumPy L2 Norm, V @ q &amp; argpartition</h3>
-        <p>
-          Step through row-wise L2 normalization, <code>np.where</code> zero-vector protection,
-          matrix-vector cosine dot products, and <code>O(N)</code> Top-K selection live.
-        </p>
-        <div class="topbar-links">
-          <a class="btn primary small" href="visualizers/numpy-cosine.html">Open Visualizer →</a>
-          <a class="btn small" href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/01-naive-rag-cosine.md">Theory Note</a>
+    <h2 id="topics">Topics</h2>
+    <ol class="path">
+      <li>
+        <span class="path-step">Level 01</span>
+        <div>
+          <h3>Naive RAG</h3>
+          <p>How do you find text by meaning? Turn it into vectors and compare their directions with cosine similarity.</p>
         </div>
-      </article>
-
-      <article class="card">
-        <span class="badge primary">Level 02 • Hybrid Search</span>
-        <h3>BM25 Saturation Curve &amp; RRF Fusion</h3>
-        <p>
-          Drag <code>k₁</code>, <code>b</code>, and <code>|D|/avgdl</code> to inspect BM25’s
-          hyperbolic ceiling (<code>k₁+1</code>), effective frequency (<code>f'=f/B</code>), and
-          live RRF (<code>k=60</code>) rank fusion.
-        </p>
-        <div class="topbar-links">
-          <a class="btn primary small" href="visualizers/bm25-curve.html">Open Visualizer →</a>
-          <a class="btn small" href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/02-hybrid-bm25-rrf.md">Theory Note</a>
+        <div class="path-actions">
+          <a class="btn primary" href="notes/01-naive-rag-cosine.html" aria-label="Theory: Naive RAG">Theory</a>
+          <a class="btn" href="visualizers/numpy-cosine.html" aria-label="Interactive: Naive RAG">Interactive</a>
         </div>
-      </article>
-
-      <article class="card">
-        <span class="badge">Vector Indexing • Bonus</span>
-        <h3>HNSW &amp; ANN Multi-Layer Graph Explorer</h3>
-        <p>
-          Step through 3-layer HNSW search, inspect the exponential layer distribution
-          <code>P(l ≥ k) = M⁻ᵏ</code>, and drag points to test RNG lune neighbor pruning.
-        </p>
-        <div class="topbar-links">
-          <a class="btn primary small" href="visualizers/hnsw.html">Open Visualizer →</a>
-          <a class="btn small" href="https://github.com/yasintuncerr/rag-patterns-from-scratch/blob/main/docs/notes/bonus-hnsw-ann.md">Theory Note</a>
+      </li>
+      <li>
+        <span class="path-step">Level 02</span>
+        <div>
+          <h3>Hybrid search</h3>
+          <p>What if the exact word matters? Add BM25 keyword search and merge the two rankings with Reciprocal Rank Fusion.</p>
         </div>
-      </article>
-    </section>
+        <div class="path-actions">
+          <a class="btn primary" href="notes/02-hybrid-bm25-rrf.html" aria-label="Theory: Hybrid search">Theory</a>
+          <a class="btn" href="visualizers/bm25-curve.html" aria-label="Interactive: Hybrid search">Interactive</a>
+        </div>
+      </li>
+      <li>
+        <span class="path-step">Bonus</span>
+        <div>
+          <h3>HNSW</h3>
+          <p>What if there are millions of vectors? Search a layered graph instead of comparing with every vector.</p>
+        </div>
+        <div class="path-actions">
+          <a class="btn primary" href="notes/bonus-hnsw-ann.html" aria-label="Theory: HNSW">Theory</a>
+          <a class="btn" href="visualizers/hnsw.html" aria-label="Interactive: HNSW">Interactive</a>
+        </div>
+      </li>
+    </ol>
+    <p class="muted prose-width">
+      Still to come: query rewriting (Level 03), reranking (Level 04), and checking whether the retrieved text
+      answers the question at all (Level 05).
+    </p>
 
-    <h2>Controlled Benchmark Results (43 FastAPI Docs • 527 Chunks • 40 Golden QA)</h2>
-    <div class="panel" style="overflow-x: auto;">
-      <table class="metrics">
+    <h2 id="results">Hybrid search helps most when pages look alike</h2>
+    <p class="prose-width">
+      Each bar shows how high the first relevant page ranked, averaged over eight questions (MRR@5). A score of 1
+      means it always came first.
+    </p>
+    <div class="panel">
+      <ul class="legend">
+        <li><span class="swatch dense-fill"></span>Vector search (Level 01)</li>
+        <li><span class="swatch sparse-fill"></span>BM25 keyword search</li>
+        <li><span class="swatch fused-fill"></span>Hybrid search (Level 02)</li>
+      </ul>
+      <div class="bars">
+        <div>
+          <h3>Exact terms and code</h3>
+          <dl>
+            <dt>Vector</dt><dd title="Exact terms and code, Vector: MRR@5 1.000"><span class="dense-fill" style="--v:1"></span>1.000</dd>
+            <dt>BM25</dt><dd title="Exact terms and code, BM25: MRR@5 1.000"><span class="sparse-fill" style="--v:1"></span>1.000</dd>
+            <dt>Hybrid</dt><dd title="Exact terms and code, Hybrid: MRR@5 1.000"><span class="fused-fill" style="--v:1"></span>1.000</dd>
+          </dl>
+        </div>
+        <div>
+          <h3>Basic meaning</h3>
+          <dl>
+            <dt>Vector</dt><dd title="Basic meaning, Vector: MRR@5 0.917"><span class="dense-fill" style="--v:0.917"></span>0.917</dd>
+            <dt>BM25</dt><dd title="Basic meaning, BM25: MRR@5 0.844"><span class="sparse-fill" style="--v:0.844"></span>0.844</dd>
+            <dt>Hybrid</dt><dd title="Basic meaning, Hybrid: MRR@5 0.938"><span class="fused-fill" style="--v:0.938"></span>0.938</dd>
+          </dl>
+        </div>
+        <div>
+          <h3>Ambiguous or multi-part</h3>
+          <dl>
+            <dt>Vector</dt><dd title="Ambiguous or multi-part, Vector: MRR@5 1.000"><span class="dense-fill" style="--v:1"></span>1.000</dd>
+            <dt>BM25</dt><dd title="Ambiguous or multi-part, BM25: MRR@5 0.844"><span class="sparse-fill" style="--v:0.844"></span>0.844</dd>
+            <dt>Hybrid</dt><dd title="Ambiguous or multi-part, Hybrid: MRR@5 1.000"><span class="fused-fill" style="--v:1"></span>1.000</dd>
+          </dl>
+        </div>
+        <div>
+          <h3>Similar-looking pages</h3>
+          <dl>
+            <dt>Vector</dt><dd title="Similar-looking pages, Vector: MRR@5 0.667"><span class="dense-fill" style="--v:0.667"></span>0.667</dd>
+            <dt>BM25</dt><dd title="Similar-looking pages, BM25: MRR@5 0.813"><span class="sparse-fill" style="--v:0.813"></span>0.813</dd>
+            <dt>Hybrid</dt><dd title="Similar-looking pages, Hybrid: MRR@5 0.875"><span class="fused-fill" style="--v:0.875"></span>0.875</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <h3>All 32 answerable questions</h3>
+    <div class="table-wrap" tabindex="0">
+      <table>
         <thead>
           <tr>
-            <th>Level</th>
-            <th>Architecture</th>
-            <th class="num">Recall@5</th>
-            <th class="num">MRR@5</th>
-            <th class="num">NDCG@5</th>
-            <th class="num">HitRate@5</th>
-            <th class="num">Avg Latency</th>
+            <th scope="col">Search method</th>
+            <th scope="col" class="num">Recall@5</th>
+            <th scope="col" class="num">MRR@5</th>
+            <th scope="col" class="num">NDCG@5</th>
+            <th scope="col" class="num">HitRate@5</th>
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <td><strong>01 - Naive RAG</strong></td>
-            <td>Recursive Chunking + Dense Cosine (<code>bge-small-en-v1.5</code>)</td>
-            <td class="num mono tabular">0.922</td>
-            <td class="num mono tabular">0.896</td>
-            <td class="num mono tabular">0.894</td>
-            <td class="num mono tabular">0.938</td>
-            <td class="num mono tabular">11.93 ms</td>
-          </tr>
-          <tr>
-            <td><strong>02 - Hybrid Search</strong></td>
-            <td>Dense + From-Scratch Okapi BM25 + RRF (<code>k=60</code>, <code>1:1</code>)</td>
-            <td class="num mono tabular" style="color: var(--success); font-weight: 700;">0.953</td>
-            <td class="num mono tabular" style="color: var(--success); font-weight: 700;">0.953</td>
-            <td class="num mono tabular" style="color: var(--success); font-weight: 700;">0.945</td>
-            <td class="num mono tabular" style="color: var(--success); font-weight: 700;">0.969</td>
-            <td class="num mono tabular">9.63 ms</td>
-          </tr>
-          <tr class="muted">
-            <td>03 - Query Engineering</td>
-            <td>Multi-Query, HyDE, Step-Back Prompting</td>
-            <td class="num mono">—</td>
-            <td class="num mono">—</td>
-            <td class="num mono">—</td>
-            <td class="num mono">—</td>
-            <td class="num mono">—</td>
-          </tr>
-          <tr class="muted">
-            <td>04 - Two-Stage Retrieval</td>
-            <td>Top-25 Candidates → Cross-Encoder Reranker to Top-5</td>
-            <td class="num mono">—</td>
-            <td class="num mono">—</td>
-            <td class="num mono">—</td>
-            <td class="num mono">—</td>
-            <td class="num mono">—</td>
-          </tr>
-          <tr class="muted">
-            <td>05 - Corrective / Self-RAG</td>
-            <td>Relevance Grader + Fallback + Abstention Guard</td>
-            <td class="num mono">—</td>
-            <td class="num mono">—</td>
-            <td class="num mono">—</td>
-            <td class="num mono">—</td>
-            <td class="num mono">—</td>
-          </tr>
+          <tr><th scope="row">Vector search (Level 01)</th><td class="num">0.922</td><td class="num">0.896</td><td class="num">0.894</td><td class="num">0.938</td></tr>
+          <tr><th scope="row">BM25 keyword search</th><td class="num">0.953</td><td class="num">0.875</td><td class="num">0.884</td><td class="num">0.969</td></tr>
+          <tr><th scope="row">Hybrid search (Level 02)</th><td class="num"><strong>0.953</strong></td><td class="num"><strong>0.953</strong></td><td class="num"><strong>0.945</strong></td><td class="num"><strong>0.969</strong></td></tr>
         </tbody>
       </table>
     </div>
+    <p class="muted prose-width">
+      The other eight of the 40 questions have no answer in the docs, so they are not scored here. See
+      <a href="notes/01-naive-rag-cosine.html#results">what each metric means</a> and
+      <a href="notes/02-hybrid-bm25-rrf.html#results">the full comparison</a>.
+    </p>
   </main>
 </body>
 </html>

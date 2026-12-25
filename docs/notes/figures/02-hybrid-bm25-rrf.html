@@ -1,0 +1,13 @@
+<figure class="flow">
+  <ol>
+    <li><div class="flow-box">Question</div></li>
+    <li>
+      <div class="flow-box dense">Vector search<small>top 20 by meaning</small></div>
+      <div class="flow-box sparse">BM25<small>top 20 by keyword</small></div>
+    </li>
+    <li><div class="flow-box fused">RRF<small>merges the two rankings</small></div></li>
+    <li><div class="flow-box">Top 5 chunks</div></li>
+    <li><div class="flow-box">LLM answers</div></li>
+  </ol>
+  <figcaption>Both searches run on every question. Blue is vector search, orange is keyword search, and green is the merged result.</figcaption>
+</figure>

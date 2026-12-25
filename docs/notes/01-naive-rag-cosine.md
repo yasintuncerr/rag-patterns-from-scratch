@@ -1,79 +1,99 @@
-# Level 01 — Naive RAG, Recursive Chunking, and Pure-NumPy Cosine Similarity
+# Level 01: Naive RAG and cosine similarity
 
-> **Live Interactive Visualizer:** [NumPy L2 Norm, `V @ q`, and `argpartition` Explorer →](https://yasintuncerr.github.io/rag-patterns-from-scratch/visualizers/numpy-cosine.html)
+The simplest useful RAG pipeline splits documents into chunks, turns each chunk into a vector, and gives the LLM the chunks closest to the question. This note explains the math behind "closest" and shows where the approach fails on real questions.
 
----
+**Try it:** [step through the matrix operations](https://yasintuncerr.github.io/rag-patterns-from-scratch/visualizers/numpy-cosine.html) · **Code:** [`vector_store.py`](../../src/rag_patterns/core/vector_store.py), [`chunker.py`](../../src/rag_patterns/core/chunker.py)
 
-## 1. Ingestion & Query Pipeline
+## The pipeline
+
+Indexing runs once. Answering runs for every question.
 
 ```mermaid
 flowchart LR
-    subgraph Offline["Offline Ingestion"]
-        D["43 FastAPI .md Docs\n(50,930 words)"] --> C["RecursiveCharacterChunker\n(1000 chars, 150 overlap)"]
-        C --> E["BAAI/bge-small-en-v1.5\n(384-dim dense)"]
-        E --> V["NumpyCosineVectorStore\nL2-normalized (527 x 384)"]
+    subgraph Index["Indexing (once)"]
+        D["43 FastAPI docs"] --> C["Split into 527 chunks"]
+        C --> E["Embed each chunk\n(384 numbers)"]
+        E --> V["Store unit-length vectors"]
     end
-
-    subgraph Online["Online Query"]
-        Q["User Query"] --> EQ["embed_query\n(BGE query prefix)"]
-        EQ --> DOT["V_norm @ q_norm\n+ argpartition Top-5"]
-        V --> DOT
-        DOT --> P["Cited Prompt\n[1], [2], ..."]
-        P --> LLM["Gemini 3.5 Flash Lite"]
+    subgraph Answer["Answering (per question)"]
+        Q["Question"] --> EQ["Embed the question"]
+        EQ --> S["Find the 5 closest chunks"]
+        V --> S
+        S --> L["LLM answers\nfrom those chunks"]
     end
 ```
 
----
+## Cosine similarity
 
-## 2. Mathematical Foundation
+Cosine similarity compares the direction of two vectors and ignores their length:
 
-### A) Cosine Similarity & Pre-Normalized Matrix Dot Product
-For two vectors $q, v \in \mathbb{R}^d$, cosine similarity measures the angle between them regardless of magnitude:
+$$\cos(q, v) = \frac{q \cdot v}{\|q\| \, \|v\|}, \qquad \|v\| = \sqrt{\sum_{j=1}^{d} v_j^2}$$
 
-$$\cos(q, v) = \frac{q \cdot v}{\|q\|_2 \, \|v\|_2}, \qquad \|v\|_2 = \sqrt{\sum_{j=1}^{d} v_j^2}$$
+The result is between −1 and 1. A value of 1 means the same direction, 0 means perpendicular, and −1 means opposite.
 
-- Theoretical range is **`[-1, +1]`** (`+1`: identical direction, `0`: orthogonal/unrelated, `-1`: opposite direction).
-- By L2-normalizing every document vector **once at index time** ($\hat{v} = v / \|v\|_2$) and normalizing the query ($\hat{q} = q / \|q\|_2$), query-time cosine similarity across all $N$ chunks collapses into a single BLAS matrix-vector product:
+### One matrix product scores every chunk
 
-$$\text{scores} = \hat{V} \hat{q} \qquad \left(\mathbb{R}^{N \times d} \times \mathbb{R}^{d} \to \mathbb{R}^{N}\right)$$
+The two lengths in the denominator can be removed ahead of time. Divide each chunk vector by its length when indexing, and divide the question vector by its length when it arrives. What remains is a dot product, and one matrix–vector product computes it for all $N$ chunks:
 
-**Zero-vector protection (`np.where`):** If any row has $\|v_i\|_2 = 0$, raw division produces `0 / 0 = NaN`, corrupting downstream ranking. We guard the denominator:
+$$\hat{v} = \frac{v}{\|v\|}, \qquad \hat{q} = \frac{q}{\|q\|}, \qquad \text{scores} = \hat{V} \hat{q}$$
 
-$$\text{safe\_norm}_i = \begin{cases} \|v_i\|_2 & \text{if } \|v_i\|_2 > 10^{-12} \\ 1.0 & \text{otherwise} \end{cases}$$
+Here $\hat{V}$ has one row per chunk ($N \times d$), so `scores` has one number per chunk.
 
-### B) `O(N)` Top-K Selection (`argpartition` + small `argsort`)
-- `np.argsort(scores)` sorts all $N$ scores in $O(N \log N)$.
-- `np.argpartition(scores, -k)[-k:]` uses Introselect/Quickselect to isolate the largest $k$ indices in $O(N)$ (unsorted), and we then sort only those $k$ elements descending in $O(k \log k)$.
+### Guarding against zero vectors
 
----
+A vector of all zeros has length 0, and `0 / 0` gives `NaN`, which breaks the ranking. The code divides by 1 instead whenever the length is almost zero:
 
-## 3. Where Do the Parameters Come From? (Zero Magic Numbers)
+```python
+norms = np.linalg.norm(arr, axis=1, keepdims=True)
+safe_norms = np.where(norms > 1e-12, norms, 1.0)
+```
 
-| Parameter | Chosen Value | Origin, Extremes & Empirical Range |
-| :--- | :---: | :--- |
-| `chunk_size` | `1000` chars (~200–250 tokens) | `bge-small-en-v1.5` has a hard `512`-token context ceiling. Too small (`100` chars) fragments sentences; too large (`3000+` chars) truncates content and blurs semantics. Practical sweet spot: `200–500` tokens. |
-| `chunk_overlap` | `150` chars (~15%) | Preserves boundary sentences across adjacent chunks. `0` loses cross-boundary context; `>= chunk_size` makes step size non-positive (invalid). Standard range: `10%–20%`. |
-| `epsilon` (norm guard) | `1e-12` | Prevents floating-point underflow artifacts (`1e-16`) from dividing by near-zero values (`> 0` is too brittle for `float32`). |
-| `BGE query_prefix` | `"Represent this sentence..."` | Official BAAI/bge-v1.5 asymmetric retrieval instruction applied only to queries, never to indexed passages. |
-| `temperature` | `0.0` | RAG answers should be deterministic and strictly grounded in context rather than creative. |
+### Picking the top results without a full sort
 
----
+Sorting all $N$ scores to keep five wastes work. `np.argpartition` finds the $k$ largest scores in $O(N)$ time but returns them in no particular order. Sorting only those $k$ costs $O(k \log k)$.
 
-## 4. Measured Baseline Scores & Failure Analysis
+```python
+top_idx = np.argpartition(scores, -k)[-k:]
+top_idx = top_idx[np.argsort(scores[top_idx])[::-1]]
+```
 
-43 FastAPI docs (**527 chunks**) × 40 Golden QA (`results/level_01_baseline.json`, avg retrieval latency: **`11.93 ms`**):
+## Where the parameters come from
 
-| Category | Recall@5 | MRR@5 | NDCG@5 | HitRate@5 |
+| Parameter | Value | Why this value | What goes wrong at the extremes |
+| :--- | :--- | :--- | :--- |
+| `chunk_size` | 1000 characters | The embedding model reads at most 512 tokens. Our median chunk is 225 tokens. | Very small chunks cut ideas apart. Chunks over the limit are truncated, and long ones mix several topics into one vector. |
+| `chunk_overlap` | 150 characters | Repeats about 15% of the text so a sentence at a boundary keeps its context. | At 0, context is lost at boundaries. It must stay below `chunk_size`. |
+| Zero-length guard | `1e-12` | Far below the length of any real embedding, but above rounding noise. | Testing for exactly 0 misses vectors that are only almost zero. |
+| Query prefix | `Represent this sentence for searching relevant passages:` | Recommended by the authors of the BGE v1.5 models. | It belongs on questions only, never on chunks. |
+| `temperature` | 0 | Keeps answers close to the retrieved text and reduces variation between runs. | Higher values make the wording less predictable. |
+
+The overlap is added after splitting, so a chunk can be slightly longer than `chunk_size`. The longest one here is 1,142 characters.
+
+## Results
+
+The test set has 40 questions. The 32 that the docs can answer are scored below; the other 8 are traps with no answer in the docs.
+
+| Question type | Recall@5 | MRR@5 | NDCG@5 | HitRate@5 |
 | :--- | ---: | ---: | ---: | ---: |
-| `01_basic_semantic` (8q) | `1.000` | `0.917` | `0.938` | `1.000` |
-| `02_exact_term_code` (8q) | `1.000` | `1.000` | `1.000` | `1.000` |
-| `03_ambiguous_multi_part` (8q) | `0.938` | `1.000` | `0.952` | `1.000` |
-| `04_subtle_overlap` (8q) | **`0.750`** | **`0.667`** | **`0.688`** | **`0.750`** |
-| **OVERALL (32 answerable)** | **`0.922`** | **`0.896`** | **`0.894`** | **`0.938`** |
+| Basic meaning (8) | 1.000 | 0.917 | 0.938 | 1.000 |
+| Exact terms and code (8) | 1.000 | 1.000 | 1.000 | 1.000 |
+| Ambiguous or multi-part (8) | 0.938 | 1.000 | 0.952 | 1.000 |
+| Similar-looking pages (8) | **0.750** | **0.667** | **0.688** | **0.750** |
+| **All answerable (32)** | **0.922** | **0.896** | **0.894** | **0.938** |
 
-### Exact Failure Modes Exposed by Level 01
-1. **`q08` (`MRR = 0.333`):** *"application startup and shutdown logic"* ranked `deployment__concepts` (*"Running on Startup"*) above the true target `advanced__lifespan`.
-2. **`q23` (`Recall = 0.500`):** Multi-part question flooded 4 of 5 slots with `advanced__settings`, crowding out the second target doc (`advanced__testing-dependencies`).
-3. **`q26` & `q27` (`Recall = 0.000`):** `global-dependencies` and `classes-as-dependencies` were completely drowned out by sibling `dependencies__index` chunks.
-4. **`q32` (`MRR = 0.333`):** Exact numeric validation parameters `ge` and `le` were outranked by `tutorial__body` and `tutorial__query-params`.
-5. **`q33–q40` (8 Unanswerable Traps):** Even for fabricated features absent from the corpus, dense cosine similarity still returned confident-looking Top-1 scores between **`0.671` and `0.745`**.
+- **Recall@5:** the share of the relevant pages that appear in the top 5.
+- **MRR@5:** how high the first relevant page ranks. First place scores 1, second 1/2, third 1/3.
+- **NDCG@5:** rewards placing all relevant pages near the top.
+- **HitRate@5:** the share of questions with at least one relevant page in the top 5.
+
+Source: [`results/level_01_baseline.json`](../../results/level_01_baseline.json).
+
+## Where it fails
+
+1. **Similar pages hide the right one (q26, q27).** Chunks from the general dependencies page pushed the correct, more specific page out of the top 5.
+2. **Exact names carry too little weight (q32).** The question asks about `ge` and `le`, but pages about request bodies and query parameters ranked higher. The right page came third.
+3. **Related wording wins over the right page (q08).** A question about startup and shutdown logic matched a deployment section called "Running on Startup" before the lifespan page.
+4. **One topic crowds out another (q23).** A two-part question got four of its five results from the settings page, and the testing page was missed.
+5. **A high score does not mean there is an answer (q33–q40).** The best chunk for the trap questions scored between 0.671 and 0.745. The best chunk for q32, a real question, scored 0.735, so no score cutoff cleanly separates the two.
+
+[Level 02](02-hybrid-bm25-rrf.md) adds keyword search, which fixes q08, q27, and q32.
